@@ -13,15 +13,14 @@ const CONFIG = {
   pages: { discord: "/discord", apply: "/apply", apply2: "/apply-2", booked: "/booked" },
   videos: {
     vsl: "https://player.vimeo.com/video/1250675607",
-    nextSteps: "" /* TODO: thank-you video */,
+    nextSteps: "https://player.vimeo.com/video/1251690491",
   },
   // FAQ videos on /booked: [question, Vimeo link]. Ones without a link are left out.
   faqVideos: [
-    ["What's Inside The ACE Mentorship?", "", "faqInside"],
-    ["How Is This Different From The Premium Discord?", "", "faqDiscord"],
-    ["Will I Work With Henry Personally?", "", "faqWho"],
-    ["Can I Do This With A Full-Time Job?", "", "faqTime"],
-    ["Do I Need Trading Experience?", "", "faqExperience"],
+    ["What's Inside The ACE Mentorship?", "https://player.vimeo.com/video/1251690460", "faqInside"],
+    ["Elite Mentorship vs. The Free Discord", "https://player.vimeo.com/video/1251690458", "faqDiscord"],
+    ["Will Henry Work With Me Personally?", "https://player.vimeo.com/video/1251690459", "faqWho"],
+    ["Do I Need Trading Experience?", "https://player.vimeo.com/video/1251690461", "faqExperience"],
   ],
   // The booking calendar (NeetoCal inline embed, from NeetoCal → the meeting → Embed).
   neetoCal: { id: "615cfeed-ff18-4524-a52e-391b7b5c70ed", organization: "uncapped", slug: "andersen-strategy-call" },
