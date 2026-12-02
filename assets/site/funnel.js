@@ -6,7 +6,7 @@
 const CONFIG = {
   leadSheetUrl: "https://script.google.com/macros/s/AKfycbwQXZi2FH5IEF41qGQJGkpAZJhIVEMLORR_sCQhwtqkPRKpj_t7-nOhhLW43xXb4Ls/exec",
   // The sheet's Version column: which page 2 the lead got, so the two can be compared.
-  versions: { apply: "Redesign", apply2: "Redesign 2", booking: "DM Booking" },   // the sheet's Version column
+  versions: { apply: "Redesign", apply2: "Redesign 2", booking: "DM Booking", discord2: "Discord V2" },   // the sheet's Version column
   // A/B test: share of new opt-ins sent to /apply (one question at a time). The rest go to /apply-2 (the form
   // beside the calendar). Each visitor keeps the one they got. ?v=1 or ?v=2 in a link picks one; ?v=reset forgets it.
   abSplitApply: 1,
@@ -48,6 +48,20 @@ const QUESTIONS = [
     help: "Full transparency is recommended. We'll help you either way.",
     options: ["$400 – $1,000", "$1,000 – $3,000", "$3,000 – $5,000", "I have a 650+ credit score", "I want to, but don't have the resources to fund my goals"] },
 ];
+// /discord/v2: the 3 quick questions in the pop-up after name, email and phone. "investment" decides who sees the
+// VSL + booking calendar: anyone NOT in V2_DISQUALIFY qualifies (so $500+ to trade with).
+const V2_QUESTIONS = [
+  { key: "experience", title: "How long have you been trading?",
+    options: ["Haven't started yet", "Less than 6 months", "6 to 12 months", "More than a year"] },
+  { key: "investment", title: "How much money do you have to trade with right now?",
+    options: ["Under $500", "$500 – $1,000", "$1,000 – $5,000", "$5,000+"] },
+  { key: "situation", title: "Which best describes you right now?",
+    options: ["I'm completely new to trading", "I keep buying evals and failing them", "I'm trading but not consistent yet", "I'm already profitable and want to scale"] },
+];
+const V2_DISQUALIFY = ["Under $500"];
+// The vertical video at the top of /discord/v2 (a Vimeo link). Empty = "Video coming soon" placeholder.
+const V2_VIDEO = "";
+
 const CONTACT_QUESTIONS = [
   { key: "name", type: "text", title: "What's your full name?", placeholder: "Full name", autocomplete: "name", contact: true },
   { key: "email", type: "email", title: "What's your email?", placeholder: "name@example.com", autocomplete: "email", contact: true },
@@ -296,7 +310,7 @@ function fitVideoShape(box, player) {
 const sticky = $("#sticky-cta");
 if (sticky) {
   document.body.classList.add("has-sticky");
-  const hero = $(".hero"), target = $(sticky.dataset.hide);
+  const hero = $(".hero, .v2-hero"), target = $(sticky.dataset.hide);
   const tick = () => {
     const past = window.scrollY > hero.offsetTop + hero.offsetHeight - 80;
     const r = target.getBoundingClientRect();
@@ -612,6 +626,96 @@ function initCalendar() {
     queryParams: { dynamicHeight: true, ...fill }, isSidebarAndCoverImgHidden: "true", shouldForwardQueryParams: "false",
   });
 }
+
+/* ======================================================================= */
+/* /discord/v2: vertical video + button → pop-up opt-in, 3 questions,     */
+/* then (if they qualify) the VSL and the booking calendar in the pop-up  */
+/* ======================================================================= */
+if (PAGE === "discord2") {
+  if (V2_VIDEO) mountVideo($("#v2-video"), V2_VIDEO, { autoplay: true, title: "Watch this first", name: "v2video" });
+  const overlay = $("#v2-overlay"), sheet = $(".v2-sheet", overlay), form = $("#v2-form"), err = $("#v2-error");
+  const qBox = $("#v2-questions"), back = $("#v2-back"), dots = $("#v2-dots");
+  form.cc.innerHTML = COUNTRY_OPTIONS;
+  const phone = phoneField(form.cc, form.phone);
+  if (lead.email) { form.name.value = lead.name || ""; form.email.value = lead.email; form.phone.value = lead.phoneNational || ""; if (lead.country) phone.pick(lead.country); }
+
+  qBox.innerHTML = V2_QUESTIONS.map((q, i) => `<section class="v2-step" data-step="q${i}" hidden>
+      <p class="v2-count">Question ${i + 1} of ${V2_QUESTIONS.length}</p>
+      <h2>${esc(q.title)}</h2>
+      <div class="v2-opts">${q.options.map(o => `<button type="button" class="v2-opt" data-key="${q.key}" data-value="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    </section>`).join("");
+  const order = ["contact", ...V2_QUESTIONS.map((_, i) => "q" + i)];
+  dots.innerHTML = order.map(() => "<i></i>").join("") + "<i></i>";
+  const answers = {};
+  let current = "contact";
+  const show = step => {
+    current = step;
+    $$(".v2-step", overlay).forEach(s => s.hidden = s.dataset.step !== step);
+    const idx = order.indexOf(step);
+    $$("i", dots).forEach((d, i) => d.classList.toggle("on", idx === -1 ? true : i <= idx));
+    back.hidden = !(idx > 0);
+    sheet.classList.toggle("v2-sheet--wide", step === "booking");
+    sheet.scrollTop = 0;
+  };
+  const open = () => {
+    overlay.hidden = false; requestAnimationFrame(() => overlay.classList.add("open"));
+    document.body.style.overflow = "hidden"; document.body.classList.add("v2-open");
+    analytics.once("s:v2_open", { now: true });
+    if (current === "contact") setTimeout(() => form.name.focus({ preventScroll: true }), 250);
+  };
+  const close = () => { overlay.classList.remove("open"); document.body.style.overflow = ""; document.body.classList.remove("v2-open"); setTimeout(() => overlay.hidden = true, 200); };
+  $$("[data-open-optin]").forEach(b => b.addEventListener("click", open));
+  $$("[data-close]", overlay).forEach(b => b.addEventListener("click", close));
+  overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !overlay.hidden) close(); });
+  back.addEventListener("click", () => { const i = order.indexOf(current); if (i > 0) show(order[i - 1]); });
+
+  // Step 1: name, email, phone → the opt-in (new row in the sheet, Discord pipeline in GoHighLevel).
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    form.name.value = tidyName(form.name.value);
+    const name = form.name.value, email = form.email.value.trim(), p = phone.check(true), bad = [];
+    form.name.setAttribute("aria-invalid", !name); if (!name) bad.push("your name");
+    form.email.setAttribute("aria-invalid", !emailOk(email)); if (!emailOk(email)) bad.push("a valid email");
+    form.phone.setAttribute("aria-invalid", !p?.ok); if (!p?.ok) bad.push(p ? "a valid " + (p.country === "GB" ? "UK" : p.country) + " phone number (" + PHONE_RULES[p.country].hint + ")" : "a phone number");
+    if (bad.length) { err.textContent = "Please add " + bad.join(", ") + "."; err.hidden = false; return; }
+    err.hidden = true;
+    const isNew = lead.email !== email;
+    lead = { name, email, phone: p.e164, phoneNational: form.phone.value.trim(), country: p.country };
+    store.set("lead", lead);
+    if (isNew || !store.get("v2_optin")) { sendLead({ name, email, phone: p.e164, country: p.country }); store.set("v2_optin", email); }
+    analytics.once("s:optin", { now: true });
+    show("q0");
+  });
+  form.addEventListener("focusin", () => analytics.once("s:optin_start"));
+
+  // Questions: tap an answer → saved straight away, next question. The last one decides what they see.
+  qBox.addEventListener("click", e => {
+    const b = e.target.closest(".v2-opt"); if (!b) return;
+    $$(".v2-opt", b.parentElement).forEach(o => o.classList.toggle("on", o === b));
+    answers[b.dataset.key] = b.dataset.value;
+    const i = order.indexOf(current), last = i === order.length - 1;
+    const out = V2_DISQUALIFY.includes(answers.investment);
+    const data = { name: lead.name, email: lead.email, phone: lead.phone, ...answers };
+    if (last) data.stage = out ? "not_qualified" : "applied";
+    sendLead(data, "application");
+    analytics.once("s:v2_" + b.dataset.key, { now: true });
+    setTimeout(() => {
+      if (!last) return show(order[i + 1]);
+      if (out) {
+        const d = $("#v2-discord"); if (CONFIG.discordUrl) { d.href = CONFIG.discordUrl; d.hidden = false; }
+        analytics.once("s:v2_not_qualified", { now: true });
+        show("joined");
+      } else {
+        analytics.once("s:v2_qualified", { now: true });
+        show("booking");
+        mountVideo($("#v2-vsl"), CONFIG.videos.vsl, { autoplay: true, title: "Watch this first", name: "vsl" });
+        initCalendar();
+      }
+    }, 250);
+  });
+}
+
 /* ======================================================================= */
 /* /booking: just the calendar (the link setters send in DMs)             */
 /* ======================================================================= */
@@ -621,7 +725,7 @@ if (PAGE === "booking") initCalendar();
 let bookingSent = false;
 addEventListener("message", e => {
   if (/[?&]debug\b/.test(location.search)) console.log("[calendar message]", e.origin, e.data);   // add ?debug to the link to see them
-  if (!["apply", "apply2", "booking"].includes(PAGE) || bookingSent) return;
+  if (!["apply", "apply2", "booking", "discord2"].includes(PAGE) || bookingSent) return;
   let fromCal = false;
   try { fromCal = /(^|\.)neetocal\.com$/.test(new URL(e.origin).hostname); } catch {}
   let text = "";
