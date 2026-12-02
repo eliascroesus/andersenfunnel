@@ -33,6 +33,12 @@
 
     <div class="v2-video" id="v2-video">
       <div class="vph"><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg></span><span class="vtxt">Video coming soon</span></div>
+      <button class="v2-gate" type="button" id="v2-gate" aria-label="Watch video">
+        <svg class="v2-gate__icon" viewBox="28 17 39 38" fill="none" aria-hidden="true"><path d="M36.4 29.3C34.4 31 32.7 33.2 31.6 35.4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="M38.2 27.4C41.5 25.3 45.2 24.4 49 24.5C56 24.5 61.1 28.8 64 35" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="M45 31.6C46.1 30.8 47.8 30.7 49.1 31.1V34.5C49.1 36.9 50.8 38.2 53.4 38.2H56.8V40.8C56.8 41.8 56.6 42.8 56.2 43.7C54.7 47.2 51.2 49.1 47.4 48.7C42.5 48.2 39.5 44.3 39.5 39.3C39.5 36.3 40.7 33.8 42.7 32.4Z" fill="#fff"/><path d="M32.3 20.4 63.6 52.1" stroke="#14151c" stroke-opacity=".8" stroke-width="4.1" stroke-linecap="round"/><path d="M32.3 20.4 63.6 52.1" stroke="#fff" stroke-width="2.75" stroke-linecap="round"/></svg>
+        <strong>Sensitive content</strong>
+        <span>Watch now before this video gets taken down.</span>
+        <em>Watch video</em>
+      </button>
     </div>
 
     <button class="btn v2-cta" type="button" data-open-optin>Get Free Access <span>→</span></button>
@@ -78,11 +84,13 @@
 <!-- Opt-in pop-up: contact details, 3 quick questions, then (if they qualify) the VSL + the booking calendar -->
 <div class="v2-overlay" id="v2-overlay" hidden>
   <div class="v2-sheet" role="dialog" aria-modal="true" aria-labelledby="v2-title">
-    <button class="v2-x" type="button" data-close aria-label="Close">×</button>
+    <span class="v2-grab" aria-hidden="true"></span>
+    <button class="v2-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <img class="v2-logo" src="/assets/site/ace-logo-bw.png" width="44" height="44" alt="">
     <div class="v2-dots" id="v2-dots" aria-hidden="true"></div>
 
     <section class="v2-step" data-step="contact">
-      <span class="v2-kicker">Free access · 100% free</span>
+      <span class="v2-kicker">Free access · 1,100+ traders inside</span>
       <h2 id="v2-title">Claim Your Free Discord Access</h2>
       <p class="v2-lead">Drop your details and I'll send your invite straight to your email and phone.</p>
       <form id="v2-form" novalidate>

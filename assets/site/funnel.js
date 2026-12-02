@@ -633,6 +633,12 @@ function initCalendar() {
 /* ======================================================================= */
 if (PAGE === "discord2") {
   if (V2_VIDEO) mountVideo($("#v2-video"), V2_VIDEO, { autoplay: true, title: "Watch this first", name: "v2video" });
+  // "Sensitive content · Watch video" cover over the video: a tap removes it and turns the sound on.
+  $("#v2-gate")?.addEventListener("click", e => {
+    e.currentTarget.remove();
+    analytics.once("s:v2_watch", { now: true });
+    $("#v2-video .vp__listen")?.click();
+  });
   const overlay = $("#v2-overlay"), sheet = $(".v2-sheet", overlay), form = $("#v2-form"), err = $("#v2-error");
   const qBox = $("#v2-questions"), back = $("#v2-back"), dots = $("#v2-dots");
   form.cc.innerHTML = COUNTRY_OPTIONS;
@@ -642,7 +648,7 @@ if (PAGE === "discord2") {
   qBox.innerHTML = V2_QUESTIONS.map((q, i) => `<section class="v2-step" data-step="q${i}" hidden>
       <p class="v2-count">Question ${i + 1} of ${V2_QUESTIONS.length}</p>
       <h2>${esc(q.title)}</h2>
-      <div class="v2-opts">${q.options.map(o => `<button type="button" class="v2-opt" data-key="${q.key}" data-value="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+      <div class="v2-opts">${q.options.map((o, n) => `<button type="button" class="v2-opt" data-key="${q.key}" data-value="${esc(o)}"><span class="v2-opt__k">${"ABCDEF"[n]}</span><span class="v2-opt__t">${esc(o)}</span><span class="v2-opt__c" aria-hidden="true"></span></button>`).join("")}</div>
     </section>`).join("");
   const order = ["contact", ...V2_QUESTIONS.map((_, i) => "q" + i)];
   dots.innerHTML = order.map(() => "<i></i>").join("") + "<i></i>";
@@ -691,7 +697,7 @@ if (PAGE === "discord2") {
 
   // Questions: tap an answer → saved straight away, next question. The last one decides what they see.
   qBox.addEventListener("click", e => {
-    const b = e.target.closest(".v2-opt"); if (!b) return;
+    const b = e.target.closest(".v2-opt"); if (!b || qBox.dataset.busy) return; qBox.dataset.busy = "1"; setTimeout(() => delete qBox.dataset.busy, 400);
     $$(".v2-opt", b.parentElement).forEach(o => o.classList.toggle("on", o === b));
     answers[b.dataset.key] = b.dataset.value;
     const i = order.indexOf(current), last = i === order.length - 1;
@@ -712,7 +718,7 @@ if (PAGE === "discord2") {
         mountVideo($("#v2-vsl"), CONFIG.videos.vsl, { autoplay: true, title: "Watch this first", name: "vsl" });
         initCalendar();
       }
-    }, 250);
+    }, 320);
   });
 }
 
