@@ -408,7 +408,7 @@ if (PAGE === "discord") {
     const next = "apply";   // no A/B test any more: everyone goes to /apply
     analytics.set({ ver: TRACK_VER[next] });
     analytics.once("s:optin", { now: true });
-    sendLead({ name, email, phone: p.e164, country: p.country, version: CONFIG.versions[next] });
+    sendLead({ name, email, phone: p.e164, country: p.country, version: document.body.dataset.version || CONFIG.versions[next] });
     try { sessionStorage.setItem("acetrades_just_joined", "1"); } catch {}
     go(next);
   });

@@ -812,3 +812,25 @@ body[data-page="discord2"] .live-dot { background: #f26b1d; box-shadow: 0 0 0 0 
 .cc-none { padding: 14px; color: #888; font-size: 14px; }
 .v2-sheet .cc-btn { background: #f6f6f8; border-color: #e4e4e8; color: #0a0a0a; min-height: 54px; }
 .booker__form .cc-btn { min-height: 50px; }
+
+/* ================= /discord/v2: the /discord page in a light theme (white grid + orange) ================= */
+body[data-theme="light"] { --accent: #f26b1d; --accent-bright: #ff8a3d; --accent-edge: #c4500f; --accent-rgb: 242, 107, 29; --muted: #4a4a4a; --faint: #8a8a8a;
+  color: #0a0a0a; background-color: #fff; background-image: linear-gradient(rgba(0,0,0,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.045) 1px, transparent 1px); background-size: 88px 88px; background-position: center -1px; }
+body[data-theme="light"]::before { background: radial-gradient(1100px 600px at 50% -12%, rgba(242, 107, 29, .12) 0%, rgba(242, 107, 29, .04) 45%, rgba(242, 107, 29, 0) 72%); }
+body[data-theme="light"] h1, body[data-theme="light"] h2 { color: #0a0a0a; text-shadow: none; }
+body[data-theme="light"] .accent { color: var(--accent); text-shadow: none; }
+body[data-theme="light"] .gbar { background: #fff7f1; color: #5a3a24; border-bottom: 1px solid #ffe1cc; }
+body[data-theme="light"] .gbar b { color: #0a0a0a; }
+body[data-theme="light"] .hl { background: var(--accent); color: #fff; box-shadow: none; }
+body[data-theme="light"] .perks svg { background: var(--accent); color: #fff !important; }
+body[data-theme="light"] .form-card { box-shadow: 0 0 0 1px #ececef, 0 30px 80px -30px rgba(0, 0, 0, .28) !important; }
+body[data-theme="light"] .trust { color: #555; }
+body[data-theme="light"] .trust span::before { background: var(--accent); box-shadow: none; }
+body[data-theme="light"] .kicker { color: var(--accent); text-shadow: none; }
+body[data-theme="light"] .sub, body[data-theme="light"] .hero .lead { color: #4a4a4a; }
+body[data-theme="light"] .sub b { color: #0a0a0a; }
+body[data-theme="light"] .community-shot { border-color: #e6e6e6; box-shadow: 0 24px 60px -24px rgba(0,0,0,.3); }
+body[data-theme="light"] .yt { border-color: #e6e6e6; }
+body[data-theme="light"] .sticky-cta { background: rgba(255, 255, 255, .92); border-top: 1px solid #eee; }
+body[data-theme="light"] footer { background: transparent; border-top-color: #eee; }
+body[data-theme="light"] footer .brand, body[data-theme="light"] footer .foot-nav, body[data-theme="light"] footer .foot-nav a, body[data-theme="light"] footer p, body[data-theme="light"] footer p b, body[data-theme="light"] footer a { color: #9a9a9a; }
