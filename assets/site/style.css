@@ -834,3 +834,7 @@ body[data-theme="light"] .yt { border-color: #e6e6e6; }
 body[data-theme="light"] .sticky-cta { background: rgba(255, 255, 255, .92); border-top: 1px solid #eee; }
 body[data-theme="light"] footer { background: transparent; border-top-color: #eee; }
 body[data-theme="light"] footer .brand, body[data-theme="light"] footer .foot-nav, body[data-theme="light"] footer .foot-nav a, body[data-theme="light"] footer p, body[data-theme="light"] footer p b, body[data-theme="light"] footer a { color: #9a9a9a; }
+/* v2 light: clearer grid, visible all the way down (nothing paints over it) */
+body[data-theme="light"] { background-image: linear-gradient(rgba(0,0,0,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.07) 1px, transparent 1px); background-size: 64px 64px; background-position: center top; background-repeat: repeat; }
+body[data-theme="light"] .hero, body[data-theme="light"] .section, body[data-theme="light"] main, body[data-theme="light"] footer { background: transparent !important; }
+body[data-theme="light"]::before { background: radial-gradient(1100px 600px at 50% -12%, rgba(242, 107, 29, .10) 0%, rgba(242, 107, 29, 0) 70%); }
