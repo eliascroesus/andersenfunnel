@@ -2,6 +2,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/booked/v2",
+      "destination": "/booked",
+      "permanent": false
+    },
+    {
       "source": "/apply/v2",
       "destination": "/apply",
       "permanent": false
