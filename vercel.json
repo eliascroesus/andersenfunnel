@@ -2,6 +2,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/disclaimer",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
       "source": "/discord/v2",
       "destination": "/discord",
       "permanent": false
