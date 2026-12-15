@@ -2,6 +2,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/apply/v2",
+      "destination": "/apply",
+      "permanent": false
+    },
+    {
       "source": "/disclaimer",
       "destination": "/terms",
       "permanent": true
