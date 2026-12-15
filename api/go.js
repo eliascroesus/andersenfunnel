@@ -3,7 +3,7 @@
    link says otherwise) with ?ref=<name> added, so every page after it knows which link they came from.
    Make and name links on /admin → Links. A name that was never set up still works and is counted, and
    shows on /admin as "not set up". Link previews and bots are sent on without being counted.
-   It's one plain redirect on Henry's own domain, so a link in an Instagram bio opens in Instagram's own
+   It's one plain redirect on Andersen's own domain, so a link in an Instagram bio opens in Instagram's own
    browser like any other link, and the person stays in the app. */
 const { key, pipeline, redisEnv, countCommand, visitorInfo, cleanSlug, send } = require("./_lib/store");
 

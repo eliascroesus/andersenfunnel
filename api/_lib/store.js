@@ -1,11 +1,11 @@
 /* Shared by the tracking functions (api/e.js, api/go.js, api/admin.js):
    - the Upstash Redis database, over its REST API (plain fetch, no packages to install)
-   - dates in the business time zone (TRACK_TIMEZONE), so "today" on /admin matches Henry's day
+   - dates in the business time zone (TRACK_TIMEZONE), so "today" on /admin matches Andersen's day
    - reading the visitor's device, app and bot-ness from the user agent
    Files in api/_lib are helpers, not pages: Vercel doesn't serve anything starting with "_". */
 
 // Every key starts with this. Ricky's funnel uses "rt:", so even if both sites are connected to the same Upstash
-// database, Henry's numbers, links and logins never mix with Ricky's (and "Delete all numbers" only deletes Henry's).
+// database, Andersen's numbers, links and logins never mix with Ricky's (and "Delete all numbers" only deletes Andersen's).
 const PREFIX = "ace:";
 
 // Vercel → Storage → Upstash for Redis adds KV_REST_API_URL / KV_REST_API_TOKEN to the project;

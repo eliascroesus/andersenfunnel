@@ -1,4 +1,4 @@
-/* Henry Andersen funnel: shared by /discord, /apply, /apply-2 and /booked (each page says which one it is in
+/* Andersen funnel: shared by /discord, /apply, /apply-2 and /booked (each page says which one it is in
    <body data-page="…">). Leads go to the Google Sheet and from there to GoHighLevel, with "Redesign" or
    "Redesign 2" in the sheet's Version column (older rows show V1, V2 or Waitlist from pages that are gone now).
    Needs /assets/lead-form.js (phone rules, tidyName, emailOk) and /assets/vimeo-player.min.js first. */
@@ -19,23 +19,23 @@ const CONFIG = {
   faqVideos: [
     ["What's Inside The ACE Mentorship?", "https://player.vimeo.com/video/1251690460", "faqInside"],
     ["Elite Mentorship vs. The Free Discord", "https://player.vimeo.com/video/1251690458", "faqDiscord"],
-    ["Will Henry Work With Me Personally?", "https://player.vimeo.com/video/1251690459", "faqWho"],
+    ["Will Andersen Work With Me Personally?", "https://player.vimeo.com/video/1251690459", "faqWho"],
     ["Do I Need Trading Experience?", "https://player.vimeo.com/video/1251690461", "faqExperience"],
   ],
   // The booking calendar (NeetoCal inline embed, from NeetoCal → the meeting → Embed).
   neetoCal: { id: "615cfeed-ff18-4524-a52e-391b7b5c70ed", organization: "uncapped", slug: "andersen-strategy-call" },
-  discordUrl: "" /* TODO: Henry free Discord invite */,
+  discordUrl: "" /* TODO: Andersen free Discord invite */,
   // Investment answers that don't qualify for a call: they see the free Discord instead of the calendar.
   disqualify: ["Under $500", "I want to, but don't have the resources to fund my goals"],
   // "Add it to your calendar" on /booked. The time comes from the calendar when it sends it; the length is a fallback.
   // (The Apple Calendar file's title and text are set in api/ics.js.)
-  call: { title: "Strategy Call With Henry", minutes: 30,
-    details: "Your strategy call with Henry (Ace Trades). The link to join is in your confirmation email and texts." },
+  call: { title: "Strategy Call With Andersen", minutes: 30,
+    details: "Your strategy call with Andersen (Ace Trades). The link to join is in your confirmation email and texts." },
 };
 
 // The application on /apply, one question at a time: the questions first, then name, email, Instagram and phone
 // (people who opted in on /discord aren't asked for name, email or phone again).
-// Scarcity pill on /apply. Keep these TRUE: spots Henry actually has left this month.
+// Scarcity pill on /apply. Keep these TRUE: spots Andersen actually has left this month.
 const SPOTS = { left: 3, total: 20 };
 
 const QUESTIONS = [
@@ -451,7 +451,7 @@ if (PAGE === "apply") {
       : q.type === "long"
         ? `<textarea class="input" id="${id}" name="${q.key}" placeholder="${esc(q.placeholder || "")}"></textarea>${ok}`
         : q.type === "phone"
-          ? `<div class="phone"><select class="select" name="cc" aria-label="Country code">${COUNTRY_OPTIONS}</select><input class="input" id="${id}" name="phone" type="tel" autocomplete="tel-national" placeholder="${esc(q.placeholder)}"></div>${ok}`
+          ? `<div class="phone"><select class="select" name="cc" aria-label="Country code">${COUNTRY_OPTIONS}</select><input class="input" id="${id}" name="phone" type="tel" autocomplete="tel-national" placeholder="${esc(q.placeholder)}"></div>${ok}<p class="q__consent">By continuing, you agree to receive emails, calls and texts (incl. automated) from Ace Trades about your application and our programs. Consent is not a condition of purchase. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy" target="_blank">Privacy</a> · <a href="/terms" target="_blank">Terms</a></p>`
           : `<input class="input" id="${id}" name="${q.key}" type="${q.type === "email" ? "email" : "text"}" placeholder="${esc(q.placeholder || "")}"${q.autocomplete ? ` autocomplete="${q.autocomplete}"` : ""}>${ok}`;
     return `<div class="q" data-i="${i}" hidden>${count}<label class="q__title" id="${id}-t" for="${id}">${esc(q.title)}</label>${q.help ? `<p class="q__help">${esc(q.help)}</p>` : ""}${field}<p class="q__err" hidden></p></div>`;
   }).join("");

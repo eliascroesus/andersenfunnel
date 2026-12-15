@@ -3,8 +3,8 @@
    description are fixed here, so nobody can use this address to hand out calendar files with their own text. */
 const crypto = require("crypto");
 
-const TITLE = "Strategy Call With Henry";
-const DETAILS = "Your strategy call with Henry (Ace Trades). The link to join is in your confirmation email and texts. "
+const TITLE = "Strategy Call With Andersen";
+const DETAILS = "Your strategy call with Andersen (Ace Trades). The link to join is in your confirmation email and texts. "
   + "Need to change the time? Use the link in your confirmation email.";
 
 const stamp = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");

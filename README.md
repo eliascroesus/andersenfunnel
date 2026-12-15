@@ -1,4 +1,4 @@
-# Henry Andersen funnel
+# Andersen funnel
 
 Trading funnel for acetradesjournal.com. The site has only these pages: the funnel (`/discord`, `/apply`, `/apply-2`,
 `/booked`), the booking page for DMs (`/booking`), the legal pages (`/privacy`, `/terms`, `/disclaimer`) and the
@@ -8,12 +8,12 @@ Trading funnel for acetradesjournal.com. The site has only these pages: the funn
 `assets/site/style.css` (the design) and `assets/site/funnel.js` (the behaviour, with its settings in `CONFIG` at the top):
 
 1. **Opt-in** (`/discord`): the headline, a white "Join The FREE Discord" form with the reasons to join, then
-   Henry's story. It's kept calm (plain black, little glow) so the form stands out.
+   Andersen's story. It's kept calm (plain black, little glow) so the form stands out.
 2. **Page 2, A/B tested.** Each new opt-in is sent to one of two versions at random (50/50, set by `abSplitApply`
    in `CONFIG`) and keeps that version if they come back. Add `?v=1` or `?v=2` to a link to see a specific one.
    Both start with the VSL (autoplays muted behind a "Click To Unmute" box), and people who just joined get a short
    gold confetti burst:
-   - **`/apply`**: the application one question at a time under the video, then Henry's GoHighLevel calendar.
+   - **`/apply`**: the application one question at a time under the video, then Andersen's GoHighLevel calendar.
    - **`/apply-2`** (iClose style): a short form beside the calendar, which stays blurred and locked until every
      answer is in (Instagram last). On phones the calendar sits under the form.
 
@@ -21,7 +21,7 @@ Trading funnel for acetradesjournal.com. The site has only these pages: the funn
    in first give name, email and phone too (that counts as their opt-in).
 3. **Booked** (`/booked`): "Your call is NOT confirmed yet", Step #1 the thank-you video, Step #2 "Confirm Your Call
    Now" (three cards: reply "Yes" to the email, reply to the text on iMessage or WhatsApp, add it to your calendar
-   with Google / Apple / Outlook buttons), Step #3 the FAQ videos (one per row), then Henry's story.
+   with Google / Apple / Outlook buttons), Step #3 the FAQ videos (one per row), then Andersen's story.
 
 **Booking page** (`/booking`): just the headline "Book Your Free Call" and the GoHighLevel calendar, for the link
 setters send in DMs (no opt-in or application first). It's filled in for anyone who opted in before on the same phone.
@@ -30,14 +30,14 @@ when the calendar's booking message includes their email (GoHighLevel has the bo
 link in **/admin → Tracked links → "DM setters: booking page"**: it goes to `/booking?ref=dm-booking`.
 
 Every page ends with the same footer as the Ricky funnel: links to the **Privacy Policy** (`/privacy`), **Terms of
-Service** (`/terms`) and **Earnings & Risk Disclaimer** (`/disclaimer`), a Contact link (henry@acetradesjournal.com),
+Service** (`/terms`) and **Earnings & Risk Disclaimer** (`/disclaimer`), a Contact link (andersen@acetradesjournal.com),
 the earnings and trading-risk disclaimer, and the "not part of Facebook / Instagram / Meta" line. The three legal
 pages are in `privacy/`, `terms/` and `disclaimer/` (styled by `assets/legal.css`); they're Ricky's pages rewritten
-for Henry and trading, with the trading-specific parts added (trading risk, prop firm payouts aren't profit, the
+for Andersen and trading, with the trading-specific parts added (trading risk, prop firm payouts aren't profit, the
 standard CFTC Rule 4.41 note on simulated results, not financial advice). Change the "Last updated" date when you
 edit them.
 
-"Meet Henry Andersen" tells his story with his own photos in `assets/jean-ivan/story/`. Their rows in the sheet show
+"Meet Andersen" tells his story with his own photos in `assets/jean-ivan/story/`. Their rows in the sheet show
 **Redesign** (`/apply`) or **Redesign 2** (`/apply-2`) in the Version column.
 
 **Removed pages.** The old green funnel (`/old/…`) and the waiting list are deleted, along with the results images
@@ -57,7 +57,7 @@ earnings claims:
 - **`/discord`:** headline "The Free Discord Where 614 Traders Learn My SMC Strategy", with no money or time promise.
   Under the button: "Your invite comes by email + text" with the Privacy Policy and Terms links.
 - **No payout walls** on `/discord`, `/apply`, `/apply-2` or `/booked`. `/apply` and `/apply-2` say "Step #1: Watch
-  How I Fixed It" (no "$100k+ in payouts"). Henry's story no longer mentions a $10K month or $100K+ in payouts.
+  How I Fixed It" (no "$100k+ in payouts"). Andersen's story no longer mentions a $10K month or $100K+ in payouts.
 - **Never** show Meta a different page from what visitors see (cloaking). Instagram's in-app browser is Meta's own
   browser, so it sees every page after the tap anyway, and cloaking gets domains blocked across Meta and accounts
   disabled. Keep the VSL and any new copy free of promised amounts too.
@@ -110,7 +110,7 @@ are at the top of `lead-capture.gs`. The Web app URL is `leadSheetUrl` in `CONFI
 
 ## Leads to GoHighLevel
 
-The same Apps Script sends every lead to Henry's GoHighLevel sub-account through its API, the same way as the
+The same Apps Script sends every lead to Andersen's GoHighLevel sub-account through its API, the same way as the
 Ricky funnel (free, unlike the premium Inbound Webhook trigger). It's off until the script has two Script
 properties, `GHL_TOKEN` (a sub-account Private Integration token) and `GHL_LOCATION_ID`; run `checkGhl` in the
 script editor, or use the sheet's **GoHighLevel → Check the connection**, to see what it found.
@@ -152,7 +152,7 @@ A send that fails leaves Sent To GHL empty, so the push picks it up later.
 
 ### Booking calendar
 
-`/apply` and `/apply-2` show Henry's GoHighLevel calendar, set in `ghlCalendarUrl` in `CONFIG` (Calendars → the calendar's ⋮ →
+`/apply` and `/apply-2` show Andersen's GoHighLevel calendar, set in `ghlCalendarUrl` in `CONFIG` (Calendars → the calendar's ⋮ →
 Share → Permanent link). The
 page fills in the calendar's name, email and phone, and moves to `/booked` when GoHighLevel reports the booking.
 The `/discord` phone box checks
@@ -233,10 +233,10 @@ address (`og:url` and canonical), so `?ref=…` versions all count as the same p
 - **Staying inside Instagram:** a link in an Instagram bio, story or DM opens in Instagram's own in-app browser,
   and both versions of the link open there like any normal link, so people stay in the app the whole way (opt-in,
   video, calendar). Nothing pushes them out to Safari. Apps like URL Genius do
-  something different: they open a link in another app (e.g. a YouTube link in the YouTube app). Henry's funnel is a
+  something different: they open a link in another app (e.g. a YouTube link in the YouTube app). Andersen's funnel is a
   website, so the in-app browser is where it should open.
 - **Safe for Meta:** see "Kept safe for Instagram" above. Your own domain is better than third-party link
-  shorteners. Before putting a link on Henry's account, check it in Meta's Sharing Debugger (press Scrape Again after
+  shorteners. Before putting a link on Andersen's account, check it in Meta's Sharing Debugger (press Scrape Again after
   any change) and try it from another account that has some history, not a brand-new one.
 - Bots and link previews (Instagram/iMessage/WhatsApp/Discord previews, crawlers) aren't counted.
 - "Clicks" vs "Visitors": the gap is people who tapped but left before the page loaded (common in in-app browsers).
