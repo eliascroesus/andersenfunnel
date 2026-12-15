@@ -2,6 +2,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/refund-policy",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
       "source": "/booked/v2",
       "destination": "/booked",
       "permanent": false
