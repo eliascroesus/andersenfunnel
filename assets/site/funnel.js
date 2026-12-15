@@ -139,7 +139,7 @@ function sendLead(data, type = "optin") {
   if (!CONFIG.leadSheetUrl) return;
   const body = new URLSearchParams({
     ...data,
-    version: data.version || CONFIG.versions[PAGE] || CONFIG.versions.apply,
+    version: data.version || document.body.dataset.version || CONFIG.versions[PAGE] || CONFIG.versions.apply,
     type,
     funnel: document.title,
     page_url: location.href.split("#")[0],
