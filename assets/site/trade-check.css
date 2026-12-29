@@ -96,6 +96,7 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .vslframe { position: relative; margin-top: 24px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
 .cal { margin-top: 24px; min-height: 640px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .cal > div { min-height: 640px; }
+.cal iframe { display: block; width: 100%; min-height: 760px; border: 0; }
 .cal__loading { padding: 40px 20px; text-align: center; color: var(--soft); }
 .todo { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
 .todo h2 { font-size: 22px; line-height: 1.22; font-weight: 700; letter-spacing: -.015em; }

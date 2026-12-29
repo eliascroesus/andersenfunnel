@@ -16,7 +16,7 @@ const CONFIG = {
     whatsapp: "",   // Andersen's WhatsApp number with country code, e.g. "+15125550123". Empty = no "Open WhatsApp" button.
     video: "",      // short Vimeo video above the calendar, like the ones below. Empty = no video.
     minutes: 30,    // how long the call is
-    // The answers to the budget question in NeetoCal, word for word.
+    // The answers to the budget question on the calendar's form, word for word.
     budgets: ["Under $500", "$500 to $1,000", "$1,000 to $3,000", "$3,000 or more"],
     live: 20,       // Andersen takes this many calls himself ("the next 20 live"). 0 = turn that off.
   },
@@ -31,7 +31,10 @@ const CONFIG = {
     ["Will Andersen Work With Me Personally?", "https://player.vimeo.com/video/1251690459", "faqWho"],
     ["Do I Need Trading Experience?", "https://player.vimeo.com/video/1251690461", "faqExperience"],
   ],
-  // The booking calendar (NeetoCal inline embed, from NeetoCal → the meeting → Embed).
+  // The booking calendar in GoHighLevel: Calendars → the calendar's ⋮ → Share → Permanent link. It's used on every
+  // page once it's filled in. While it's empty the pages keep using the NeetoCal one below.
+  ghlCalendarUrl: "",
+  // The old calendar (NeetoCal inline embed, from NeetoCal → the meeting → Embed).
   neetoCal: { id: "615cfeed-ff18-4524-a52e-391b7b5c70ed", organization: "uncapped", slug: "andersen-strategy-call" },
   discordUrl: "" /* TODO: Andersen free Discord invite */,
   // Investment answers that don't qualify for a call: they see the free Discord instead of the calendar.
@@ -653,8 +656,18 @@ function initCalendar() {
   const frame = $("#cal-frame");
   // Loaded once per person (again only if their email changes). /booking loads it for anyone, filled in if we know them.
   const who = lead.email || "";
-  if (!frame || !CONFIG.neetoCal || (frame.dataset.loaded && frame.dataset.for === who)) return;
+  if (!frame || !(CONFIG.ghlCalendarUrl || CONFIG.neetoCal) || (frame.dataset.loaded && frame.dataset.for === who)) return;
   frame.dataset.for = who; frame.dataset.loaded = "1";
+  if (CONFIG.ghlCalendarUrl) {
+    const url = new URL(CONFIG.ghlCalendarUrl), [firstName, ...rest] = String(lead.name || "").trim().split(/\s+/);
+    Object.entries({ first_name: firstName, last_name: rest.join(" "), email: lead.email, phone: lead.phone }).forEach(([k, v]) => { if (v) url.searchParams.set(k, v); });
+    const cal = Object.assign(document.createElement("iframe"), { src: url.href, id: "ghl-cal-" + Date.now(), title: "Pick a time for your call" });
+    frame.replaceChildren(cal);
+    // GoHighLevel's own script makes the frame as tall as the calendar. Without it the calendar scrolls inside the frame.
+    document.querySelector('script[src*="form_embed.js"]')?.remove();
+    document.head.appendChild(Object.assign(document.createElement("script"), { async: true, src: "https://link.msgsndr.com/js/form_embed.js" }));
+    return;
+  }
   frame.innerHTML = '<div id="neeto-cal" style="width:100%"></div>';
   window.neetoCal = window.neetoCal || { embed: function () { (neetoCal.q = neetoCal.q || []).push(arguments); } };
   if (!document.querySelector('script[src*="cdn.neetocal.com"]')) {
@@ -774,12 +787,17 @@ let bookingSent = false;
 addEventListener("message", e => {
   if (/[?&]debug\b/.test(location.search)) console.log("[calendar message]", e.origin, e.data);   // add ?debug to the link to see them
   if (!["apply", "apply2", "booking", "discord2"].includes(PAGE) || bookingSent) return;
-  let fromCal = false;
-  try { fromCal = /(^|\.)neetocal\.com$/.test(new URL(e.origin).hostname); } catch {}
+  let fromCal = false, fromGhl = false;
+  try {
+    const host = new URL(e.origin).hostname;
+    fromGhl = !!CONFIG.ghlCalendarUrl && (host === new URL(CONFIG.ghlCalendarUrl).hostname || /(^|\.)(leadconnectorhq|msgsndr)\.com$/.test(host));
+    fromCal = fromGhl || /(^|\.)neetocal\.com$/.test(host);
+  } catch {}
   let text = "";
   try { text = typeof e.data === "string" ? e.data : JSON.stringify(e.data); } catch {}
   // NeetoCal tells the page when a meeting is booked; anything that looks like "booked/scheduled/confirmed" counts.
   if (!fromCal || !/(book|schedul|confirm)(ed|ing[_-]?(complete|success|confirmed))|meeting[_-]?(created|scheduled|booked)/i.test(text)) return;
+  if (fromGhl && !/booking[-_ ]?complete/i.test(text)) return;   // its other messages (height, page changes) don't count
   bookingSent = true;
   analytics.once("s:booked", { now: true });
   // On /booking we may not know them yet: take their details from the calendar's message when it has them.
@@ -791,7 +809,7 @@ addEventListener("message", e => {
   const callTime = (window.callCalendar && callCalendar.fromMessage(e.data)) || {};
   if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "", call_time: callTime.start || "" }, "booked");
   // The call time, if the calendar's message has it, for "Add it to your calendar" on /booked.
-  const budget = CONFIG.tradeCheck.budgets.find(v => text.includes(v)) || "";   // /booking: their answer to NeetoCal's budget question
+  const budget = CONFIG.tradeCheck.budgets.find(v => text.includes(v)) || "";   // /booking: their answer to the calendar's budget question
   store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, budget, ...callTime });
   if (PAGE === "booking" && window.onCallBooked) return setTimeout(window.onCallBooked, 1200);   // /booking shows its own next steps
   setTimeout(() => go("booked"), 1500);

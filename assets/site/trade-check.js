@@ -269,8 +269,8 @@
       scrollTo(0, 0); $("#done-title").focus({ preventScroll: true });
     };
     /* ---------- Budget ----------
-       Asked by NeetoCal itself: a required question on the form between picking a time and "Book now" (NeetoCal → the
-       scheduling link → Settings → Questions). If its "booked" message holds the answer, it goes to the sheet too. */
+       Asked by the calendar itself: a required question on the GoHighLevel form that comes after picking a time and
+       before booking it. If the calendar's "booked" message holds the answer, it goes to the sheet too. */
     const sendBudget = () => {
       const { budget } = store.get("booking") || {};
       if (!budget || !lead.email) return;

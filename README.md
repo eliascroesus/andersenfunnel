@@ -78,16 +78,16 @@ Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.trad
 
 - **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup` and allow Google Drive, then deploy a new version.
   **Do this before anyone uses `/start`**, or the screenshots aren't saved. `setup` prints the link to the private Drive folder.
-- **"The next 20 live":** Andersen takes the first 20 calls himself, so NeetoCal has to use his calendar for those. The number left comes
+- **"The next 20 live":** Andersen takes the first 20 calls himself, so he has to be the host of the GoHighLevel calendar for those. The number left comes
   from the sheet and the offer switches itself off at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script. Delete test bookings
   from the sheet, they count too.
 - **Telegram:** `TELEGRAM_CHAT_ID` is Andersen's group (every booked call with its screenshots), `TELEGRAM_TEAM_CHAT_ID` the sales team's
   (new trades, money answers, booked calls).
 - **GoHighLevel:** tags `ace-trades-in` and `ace-booked` start the WhatsApp and text workflows. Stages, if they exist in 1:1 Mentorship:
   `Form in` and `Call booked`.
-- **NeetoCal, budget:** a required single-choice question on the scheduling link (Settings → Questions), asked after they pick a time. The answers
-  must match `CONFIG.tradeCheck.budgets`.
-- **NeetoCal:** as a backup, set the meeting's redirect after booking to `https://www.ace-trades.com/booking?booked=1`.
+- **Budget question:** a required field on the GoHighLevel form attached to the calendar (Calendar Settings → Edit → Forms & Payment), so it comes
+  after picking a time and before booking. The answers must match `CONFIG.tradeCheck.budgets`.
+- **Backup:** if the calendar's "booked" message ever stops arriving, set the meeting's redirect after booking to `https://www.ace-trades.com/booking?booked=1`.
 
 ## Hosting
 
@@ -178,7 +178,7 @@ A send that fails leaves Sent To GHL empty, so the push picks it up later.
 ### Booking calendar
 
 `/apply` and `/apply-2` show Andersen's GoHighLevel calendar, set in `ghlCalendarUrl` in `CONFIG` (Calendars → the calendar's ⋮ →
-Share → Permanent link). The
+Share → Permanent link). While it's empty, the old NeetoCal calendar (`neetoCal`) is used. The
 page fills in the calendar's name, email and phone, and moves to `/booked` when GoHighLevel reports the booking.
 The `/discord` phone box checks
 numbers against the same rules as the calendar (libphonenumber's, in `assets/lead-form.js`), so the calendar
