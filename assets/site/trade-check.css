@@ -24,13 +24,9 @@ h1:focus, h2:focus { outline: none; }
 .card + .card, .card ~ section, form > .card { margin-top: 12px; }
 .card--top { position: relative; overflow: hidden; padding-top: 26px; }
 .card--top::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--blue); }
-/* One piece per question. It fills up with a little pop. */
 .prog { display: flex; align-items: center; gap: 12px; margin-top: 12px; min-height: 40px; }
-.segs { flex: 1; display: flex; gap: 6px; }
-.segs i { flex: 1; height: 10px; border-radius: 99px; background: #cddcf7; }
-.segs i.done { background: var(--good); }
-.segs i.now { background: linear-gradient(90deg, var(--blue) 50%, #cddcf7 50%); }
-.prog span { font-size: 15px; font-weight: 600; color: #3a5180; white-space: nowrap; }
+.track { flex: 1; height: 12px; border-radius: 99px; background: #cddcf7; }
+.track i { display: block; height: 100%; width: 0; min-width: 12px; border-radius: inherit; background: var(--good); transition: width .55s cubic-bezier(.3, 1.35, .5, 1); }
 .col { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 14px 12px 28px; }
 .col--wide, .col--wide + .foot { max-width: 720px; }
 .who { display: flex; align-items: center; gap: 12px; }
@@ -103,17 +99,22 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .tick { width: 52px; height: 52px; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .tick circle { fill: var(--good); }
 .tick path { stroke: #fff; stroke-width: 5; stroke-dasharray: 40; }
-.got { display: flex; align-items: center; gap: 14px; }
-.got h1 { font-size: clamp(22px, 5.9vw, 27px); }
-.got p { margin-top: 4px; color: #353a43; text-wrap: pretty; }
-.say { margin-top: 10px; font-size: 18px; color: #353a43; text-wrap: pretty; }
-.spots { margin-top: 16px; padding: 16px; border-radius: 12px; background: #f1f6ff; }
-.spots p { font-weight: 600; text-wrap: pretty; }
-.dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 7px; margin-top: 14px; max-width: 340px; }
-.dots i { aspect-ratio: 1; border-radius: 50%; border: 2px solid #9db9ec; background: #fff; }
-.dots i.taken { border-color: #b8c2d3; background: #b8c2d3; }
-.dots i.yours { border-color: var(--good); background: #d9f5e5; }
-.spots .left { margin-top: 12px; color: #0e7a3d; font-variant-numeric: tabular-nums; }
+/* The offer is kept small so the calendar is on the first screen, also in Instagram's own browser. */
+#pick { padding: 20px 16px 18px; }
+#pick .who img { width: 40px; height: 40px; }
+#pick .who { gap: 10px; }
+#pick .who b { font-size: 16px; }
+#pick .who .check { width: 16px; height: 16px; }
+#pick .who span { margin-top: 0; font-size: 13.5px; }
+#pick h1 { margin-top: 12px; font-size: clamp(22px, 5.9vw, 28px); }
+#sent .tick { display: block; width: 84px; height: 84px; margin: 4px 0 14px; }
+.say { margin-top: 6px; font-size: 16px; line-height: 1.42; color: #353a43; text-wrap: pretty; }
+.spots { margin-top: 10px; }
+.spots p { font-size: 15px; font-weight: 600; }
+.dots { display: flex; gap: 4px; margin-top: 7px; max-width: 420px; }
+.dots i { flex: 1; height: 8px; border-radius: 99px; background: #d3def2; }
+.dots i.taken { background: #9aa6ba; }
+.dots i.yours { background: var(--good); }
 .won { text-align: center; }
 .won .tick { width: 84px; height: 84px; margin: 4px auto 14px; display: block; }
 .won .left { display: inline-block; margin-top: 14px; padding: 7px 16px; border-radius: 99px; background: #d9f5e5; color: #0b6533; font-weight: 600; }
@@ -125,10 +126,11 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .fix .btn { width: auto; min-height: 56px; margin: 0; }
 .fix .err { grid-column: 1 / -1; }
 .vslframe { position: relative; margin-top: 24px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
-.cal { margin: 18px -8px 0; min-height: 640px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.cal > div { min-height: 640px; }
+.cal { margin: 12px -8px 0; min-height: 560px; border-radius: 12px; overflow: hidden; }
+.cal > div { min-height: 560px; }
 .cal iframe { display: block; width: 100%; min-height: 760px; border: 0; }
-.cal__loading { padding: 40px 20px; text-align: center; color: var(--soft); }
+/* While the calendar loads: the shape of a month, so the page doesn't look empty or jump */
+.cal > .cal__wait { min-height: 0; height: 330px; margin: 46px 14px 0; background: radial-gradient(circle, #e3ebf9 0 13px, transparent 13.5px) 0 0 / calc(100% / 7) 55px; }
 .cals { margin-top: 10px; color: var(--soft); font-size: 16px; }
 .cals a { display: inline-block; padding: 10px 0; margin: 0 6px; color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
 
@@ -137,18 +139,20 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 @media (min-width: 700px) { .col { padding-top: 40px; } .card { padding: 28px; } .card--top { padding-top: 32px; } }
 @media (prefers-reduced-motion: no-preference) {
   .step.in { animation: in .28s cubic-bezier(.2, .9, .3, 1.2); }
-  .segs i.pop { animation: pop .45s cubic-bezier(.3, 1.8, .5, 1); }
+  .track i.pop { animation: flash .5s ease-out; }
+  .cal__wait { animation: wait 1.2s ease-in-out infinite; }
   .tick { animation: pop .5s cubic-bezier(.3, 1.8, .5, 1) both; }
   .tick path { animation: draw .35s .3s ease-out both; }
   .shot img { animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
   .shot .plus { animation: nudge 2.2s ease-in-out infinite; }
-  .dots i { animation: pop .35s calc(var(--n) * 28ms) cubic-bezier(.3, 1.8, .5, 1) both; }
-  .dots i.yours { animation: pop .35s calc(var(--n) * 28ms) both, glow 1.5s .8s ease-in-out infinite; }
+  .dots i.yours { animation: glow 1.5s ease-in-out infinite; }
   @keyframes in { from { opacity: 0; transform: translateX(26px); } }
   @keyframes pop { 0% { transform: scale(.55); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes flash { 30% { box-shadow: 0 0 0 6px rgba(24, 169, 87, .28); } }
+  @keyframes wait { 50% { opacity: .5; } }
   @keyframes draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
   @keyframes nudge { 50% { transform: scale(1.1); } }
-  @keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(24, 169, 87, .22); } }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(24, 169, 87, .25); } }
 }
 
 /* ---------- video controls (same player as the rest of the site) ---------- */

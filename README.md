@@ -78,7 +78,7 @@ Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.trad
 
 - **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup`, allow what it asks for, then deploy a new version (Deploy → Manage
   deployments → pencil → New version). **Until this is done the screenshots aren't saved.** `setup` prints the link to the private Drive folder.
-- **The 20 spots:** the page says the first 20 people who book in for 2027 get a live call with Andersen or one of his students. The number of spots
+- **The 20 spots:** the page says there are only 20 spots for 2027 to go through a trade live with Andersen or one of his students. The number of spots
   taken comes from the sheet and the limit disappears at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script.
   Delete test bookings from the sheet, they count too.
 - **GoHighLevel tags:** `ace-trades-in` (form sent), `ace-not-booked` (no call 30 minutes later) and `ace-booked`, to start the WhatsApp and text

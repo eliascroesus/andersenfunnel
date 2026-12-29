@@ -62,10 +62,10 @@
       current = s;
       $$(".step", form).forEach(el => { el.hidden = el.dataset.step !== s; el.classList.toggle("in", el.dataset.step === s); });
       const list = order(), i = list.indexOf(s);
-      // One piece per question; the one they just did pops.
-      bar.innerHTML = list.map((_, k) => `<i class="${s === "sending" || k < i ? "done" : k === i ? "now" : ""}${push && k === i - 1 ? " pop" : ""}"></i>`).join("");
-      const todo = list.length - i;
-      $("#count").textContent = s === "sending" ? "Done" : todo === 1 ? "Last one" : `${todo} left`;
+      // The bar moves fastest at the start (the screenshot is the biggest step). In experiments that kept more people
+      // going than a bar at a steady pace.
+      bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : 100 * (1 - (1 - i / list.length) ** 1.8)) + "%";
+      if (push) { bar.classList.remove("pop"); void bar.offsetWidth; bar.classList.add("pop"); }
       $("#prog").hidden = s === "photos" || s === "none";
       back.style.visibility = s === "sending" ? "hidden" : "";
       if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending it?" : "Who's this?";
@@ -204,7 +204,11 @@
         if (await uploadShots(pics, email)) check.sent = pics.length;
         load.style.width = "100%";
         store.set("trade_check", check);
-        await later(250);
+        if (check.sent) {   // a second to enjoy it, then on to the call
+          $("#thumbs").hidden = $(".load").hidden = true; $("#sent").hidden = false;
+          $("#t-sending").textContent = "Sent!"; confetti(); buzz([20, 40, 30]);
+          await later(1100);
+        } else await later(250);
       } else await later(350);
       store.set("trade_check_draft", {});
       go("booking");
@@ -240,28 +244,24 @@
     const offer = () => {
       const n = left(), board = isLive() && n !== null, taken = TC.live - n;
       $("#spots").hidden = !isLive();
-      $("#spots-text").textContent = `I'm only doing this for the first ${TC.live} people who book in for ${TC.liveYear}.`;
-      $("#dots").hidden = $("#left").hidden = !board;
+      $("#spots-text").textContent = `Only ${TC.live} spots for ${TC.liveYear}.`;
+      $("#dots").hidden = !board;
       if (!board) return;
       $("#dots").innerHTML = Array.from({ length: TC.live }, (_, i) => `<i style="--n:${i}" class="${i < taken ? "taken" : i === taken ? "yours" : ""}"></i>`).join("");
-      $("#left").textContent = n === 1 ? "Last spot. It's yours if you want it." : `Spot ${taken + 1} is yours if you want it.`;
+      if (taken > 0) $("#spots-text").textContent += n === 1 ? " 1 left." : ` ${n} left.`;
     };
     offer(); loadLive(offer);
     if (known) {
       const got = check.sent > 0;
-      $("#got").hidden = false;
-      $("#got .tick").style.display = got ? "" : "none";
-      $("#got-title").textContent = got ? `Got your trade, ${name}.` : `One thing left, ${name}.`;
-      $("#got-text").textContent = got ? `I'll review it and ${onWa ? "send it to your WhatsApp" : "text it to you"}. Guaranteed.`
-        : (check.picked ? "Your screenshot didn't upload. " : "") + `I'll ${how} you. Send me your trade there and I'll review it. Guaranteed.`;
-      $("#pick-title").textContent = "By the way, want to go through it live?";
+      $("#pick-title").textContent = `Want to go through it live, ${name}?`;
       const paintWa = () => {
-        wa.innerHTML = `Can't make a call? All good. ${got ? "You still get your review" : "Just send me your trade"} on <b>${esc(pretty(lead.phone))}</b>. <button type="button">Change number</button>`;
+        const to = `<b>${esc(pretty(lead.phone))}</b>`;
+        wa.innerHTML = (got ? `Can't make it? All good. I'll still ${how} your breakdown to ${to}.`
+          : `${check.picked ? "Your screenshot didn't upload. " : ""}I'll ${how} you at ${to}. Send me your trade there and I'll break it down either way.`) + ` <button type="button">Change number</button>`;
         wa.hidden = false;
         $("button", wa).addEventListener("click", () => { fix.hidden = false; fix.phone.focus(); });
       };
       paintWa();
-      if (got && !check.cheered) { confetti(); buzz([20, 40, 30]); store.set("trade_check", { ...check, cheered: true }); }
       fix.cc.innerHTML = COUNTRY_OPTIONS;
       const phone = phoneField(fix.cc, fix.phone);
       if (lead.country) phone.pick(lead.country);
