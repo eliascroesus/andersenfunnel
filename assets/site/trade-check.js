@@ -115,13 +115,13 @@
     const showNumber = () => {
       const p = form.phone.value.trim() ? readPhone(form.phone.value, phone.country()) : null;
       goes.hidden = !(p && p.ok);
-      if (p && p.ok) { goes.innerHTML = `Goes to <b>${esc(pretty(p.e164))}</b> ${on === "WhatsApp" ? "on WhatsApp" : "by text"}. Is that right?`; perr.hidden = true; }
+      if (p && p.ok) { goes.innerHTML = `Goes to <b>${esc(pretty(p.e164))}</b> ${on === "WhatsApp" ? "on WhatsApp" : "by text"}. Right?`; perr.hidden = true; }
       goes.classList.toggle("is-wa", on === "WhatsApp");
     };
     const setOn = v => {
       on = v;
       $$(".pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.on === v));
-      $("#number-help").textContent = v === "WhatsApp" ? "Use the number your WhatsApp is on. That's where my message goes." : "No problem, I'll text you instead.";
+      $("#number-help").textContent = v === "WhatsApp" ? "The one your WhatsApp is on." : "No problem, I'll text you instead.";
       saveDraft(); showNumber();
     };
     $(".pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOn(b.dataset.on); });

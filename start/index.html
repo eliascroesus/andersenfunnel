@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>What keeps killing your accounts?</title>
-<meta name="description" content="Send Andersen two trades that went wrong. He goes through them for free and shows you what he'd fix.">
+<title>I'll review your trades and tell you what you did wrong</title>
+<meta name="description" content="Free. Takes a minute.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico?v=bw" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=bw">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.ace-trades.com/start">
 <link rel="canonical" href="https://www.ace-trades.com/start">
-<meta property="og:title" content="What keeps killing your accounts?">
-<meta property="og:description" content="Send Andersen two trades that went wrong. He goes through them for free and shows you what he'd fix.">
+<meta property="og:title" content="I'll review your trades and tell you what you did wrong">
+<meta property="og:description" content="Free. Takes a minute.">
 <meta property="og:image" content="https://www.ace-trades.com/og-trade-check.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,9 +32,9 @@
 
   <form id="form" novalidate>
     <section class="step" data-step="market" aria-labelledby="t-hero">
-      <h1 id="t-hero" tabindex="-1">What keeps killing your accounts?</h1>
-      <p class="lead">Show me two trades that went wrong. I'll go through them, you see what I'd fix on a quick call, and the recording goes to your WhatsApp. It's free.</p>
-      <h2 class="q q--first">First, what do you trade?</h2>
+      <h1 id="t-hero" tabindex="-1">I'll review your trades and tell you what you did wrong.</h1>
+      <p class="lead">Free. Takes a minute.</p>
+      <h2 class="q q--first">What do you trade?</h2>
       <div class="opts"><button type="button" class="opt" data-key="market" data-value="Futures">Futures</button><button type="button" class="opt" data-key="market" data-value="Forex">Forex</button><button type="button" class="opt" data-key="market" data-value="Crypto">Crypto</button><button type="button" class="opt" data-key="market" data-value="Stocks or options">Stocks or options</button></div>
     </section>
 
@@ -59,30 +59,30 @@
     </section>
 
     <section class="step" data-step="blown" hidden aria-labelledby="t-blown">
-      <h2 class="q" id="t-blown" tabindex="-1">How many accounts have you blown?</h2><p class="help">Evals count too. No judgement, I blew my whole life savings.</p>
+      <h2 class="q" id="t-blown" tabindex="-1">How many accounts have you blown?</h2><p class="help">Evals count too.</p>
       <div class="opts"><button type="button" class="opt" data-key="blown" data-value="None yet">None yet</button><button type="button" class="opt" data-key="blown" data-value="1 or 2">1 or 2</button><button type="button" class="opt" data-key="blown" data-value="3 to 5">3 to 5</button><button type="button" class="opt" data-key="blown" data-value="6 or more">6 or more</button></div>
     </section>
 
     <section class="step" data-step="killed_by" hidden aria-labelledby="t-killed_by">
-      <h2 class="q" id="t-killed_by" tabindex="-1">What killed the last one?</h2><p class="help">Your best guess is fine.</p>
+      <h2 class="q" id="t-killed_by" tabindex="-1">What killed the last one?</h2>
       <div class="opts"><button type="button" class="opt" data-key="killed_by" data-value="I tried to win a loss back">I tried to win a loss back</button><button type="button" class="opt" data-key="killed_by" data-value="I sized up">I sized up</button><button type="button" class="opt" data-key="killed_by" data-value="I forced trades near the target">I forced trades near the target</button><button type="button" class="opt" data-key="killed_by" data-value="The prop firm rules">The prop firm rules</button><button type="button" class="opt" data-key="killed_by" data-value="No idea">No idea</button></div>
     </section>
 
     <section class="step" data-step="photos" hidden aria-labelledby="t-photos">
-      <h2 class="q" id="t-photos" tabindex="-1">Show me two trades that went wrong.</h2><p class="help">Screenshots are fine. The ugly ones tell me the most.</p>
+      <h2 class="q" id="t-photos" tabindex="-1">Show me two trades that went wrong.</h2><p class="help">Screenshots are fine.</p>
       <div class="shots">
         <div class="shot" data-shot="0"></div>
         <div class="shot" data-shot="1"></div>
       </div>
       <input type="file" id="file" accept="image/*" multiple hidden>
       <p class="err" id="photo-err" role="alert" hidden></p>
-      <label class="field"><span>What were you thinking when you took them? <em>Optional</em></span><textarea name="note" rows="2" maxlength="400"></textarea></label>
+      <label class="field"><span>What were you thinking? <em>Optional</em></span><textarea name="note" rows="2" maxlength="400"></textarea></label>
       <button type="button" class="btn" id="photos-next" disabled>Next</button>
-      <button type="button" class="link" id="photos-later">I don't have them here, I'll send them later</button>
+      <button type="button" class="link" id="photos-later">I'll send them later</button>
     </section>
 
     <section class="step" data-step="number" hidden aria-labelledby="t-number">
-      <h2 class="q" id="t-number" tabindex="-1">Where should I send your recording?</h2><p class="help"><span id="number-help">Use the number your WhatsApp is on. That's where my message goes.</span></p>
+      <h2 class="q" id="t-number" tabindex="-1">Where should I send your review?</h2><p class="help"><span id="number-help">The one your WhatsApp is on.</span></p>
       <div class="pick" role="group" aria-label="How should I message you?">
         <button type="button" data-on="WhatsApp" aria-pressed="true">WhatsApp</button><button type="button" data-on="Text" aria-pressed="false">I don't use WhatsApp</button>
       </div>
@@ -115,7 +115,7 @@
 </main>
 <footer class="foot">
   <nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:andersen@acetradesjournal.com">Contact</a></nav>
-  <p>Trading involves substantial risk of loss and most people who trade lose money. This is education, not financial advice, and results aren't guaranteed. For people aged 18 and over. Not part of or endorsed by Meta, WhatsApp, Google or TikTok. © 2026 Ace Trades.</p>
+  <p>Trading is risky and most people lose money. Education, not financial advice. No guaranteed results. 18+. Not affiliated with Meta, WhatsApp, Google or TikTok. © 2026 Ace Trades.</p>
 </footer>
 
 <script defer src="/assets/track.js"></script>
