@@ -1,4 +1,4 @@
-/* /start (send two trades) and /booking (pick a time). Loaded after funnel.js and uses its helpers: CONFIG, store, lead,
+/* /start (send a trade) and /booking (pick a time). Loaded after funnel.js and uses its helpers: CONFIG, store, lead,
    sendLead, phoneField, initCalendar, mountVideo and analytics. Settings are in CONFIG.tradeCheck in funnel.js. */
 (() => {
   const TC = CONFIG.tradeCheck;
@@ -24,20 +24,19 @@
   /* /start                                                                */
   /* ===================================================================== */
   if (PAGE === "start") {
-    const hook = () => { const n = left(); $("#hook").textContent = !isLive() ? "Free." : `Free. I'm doing the next ${TC.live} live.` + (n !== null && n < TC.live ? ` ${n} left.` : ""); };
-    hook(); loadLive(hook);
     const form = $("#form"), bar = $("#bar"), back = $("#back"), file = $("#file");
     const saved = store.get("trade_check_draft") || {};
-    const a = saved.a || {};            // the answers so far (kept, so a reload doesn't lose them; screenshots aren't)
-    let on = saved.on || "WhatsApp", current = "market", locked = false, busy = false;
-    const shots = [null, null];         // { blob, url }
+    const a = {};                       // the answers so far (kept, so a reload doesn't lose them; screenshots aren't)
+    ["market", "trading_on", "account_size", "experience"].forEach(k => { if (saved.a && saved.a[k]) a[k] = saved.a[k]; });
+    let on = saved.on || "WhatsApp", current = "photos", locked = false, busy = false;
+    const shots = [null];               // { blob, url }; add a null for each extra screenshot
     const stepEl = s => $(`[data-step="${s}"]`, form);
 
     // Which questions this person gets. Nobody is asked the size of an account they no longer have.
     const order = () => {
       const prop = a.trading_on === "A prop firm eval" || a.trading_on === "A funded account";
       const size = prop ? ["size_prop"] : a.trading_on === "My own money" ? ["size_own"] : [];
-      return ["market", "trading_on", ...size, "experience", "blown", "killed_by", "photos", "name", "number", "email"];
+      return ["photos", "market", "trading_on", ...size, "experience", "number", "person"];
     };
     const saveDraft = () => store.set("trade_check_draft", { a, on });
 
@@ -46,17 +45,15 @@
       $$(".step", form).forEach(el => { el.hidden = el.dataset.step !== s; el.classList.toggle("in", el.dataset.step === s); });
       const list = order(), i = list.indexOf(s);
       bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : (i / list.length) * 100) + "%";
-      back.hidden = s === "market" || s === "sending";
-      if (s === "killed_by") $("#t-killed_by").textContent = a.blown === "None yet" ? "What do you keep getting wrong?" : "What killed the last one?";
-      if (s === "number") numberTitle();
+      back.hidden = s === "photos" || s === "sending";
+      if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending it?" : "Who's this?";
       // The phone's own back button goes to the question before, not off the page.
       if (push) { history.pushState({ step: s }, ""); scrollTo(0, 0); $("h1, h2", stepEl(s))?.focus({ preventScroll: true }); }
       analytics.once("q:start:" + s);
     };
-    const numberTitle = () => { $("#t-number").textContent = `What's your ${on === "WhatsApp" ? "WhatsApp" : "number"}${first(form.name.value) ? ", " + first(form.name.value) : ""}?`; };
     const next = () => { const l = order(); show(l[l.indexOf(current) + 1]); };
-    history.replaceState({ step: "market" }, "");
-    addEventListener("popstate", e => { if (current !== "sending" && !busy) show((e.state && e.state.step) || "market", false); });
+    history.replaceState({ step: "photos" }, "");
+    addEventListener("popstate", e => { if (current !== "sending" && !busy) show((e.state && e.state.step) || "photos", false); });
     back.addEventListener("click", () => history.back());
 
     // Tap an answer → next question.
@@ -73,16 +70,15 @@
     });
     paint();
 
-    /* ---------- The two screenshots ---------- */
+    /* ---------- The screenshot ---------- */
     const drawShots = () => {
       $$(".shot").forEach((el, i) => {
         el.innerHTML = shots[i]
-          ? `<img src="${shots[i].url}" alt="Trade ${i + 1}"><button type="button" class="del" data-del="${i}" aria-label="Remove trade ${i + 1}">Remove</button>`
-          : `<button type="button" class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>${i ? "Second trade" : "First trade"}</button>`;
+          ? `<img src="${shots[i].url}" alt="Your trade"><button type="button" class="del" data-del="${i}" aria-label="Remove screenshot">Remove</button>`
+          : `<button type="button" class="add"><svg class="ghost" viewBox="0 0 160 96" preserveAspectRatio="none" aria-hidden="true"><path d="M7 62v12M4 66h6v4h-6zM18 54v16M15 58h6v8h-6zM29 48v14M26 52h6v6h-6zM41 48v12M38 52h6v4h-6zM52 40v20M49 44h6v12h-6zM63 32v16M60 36h6v8h-6zM74 32v13M71 36h6v5h-6zM85 26v19M82 30h6v11h-6zM97 18v16M94 22h6v8h-6zM108 18v12M105 22h6v4h-6zM119 22v44M116 26h6v36h-6zM130 58v20M127 62h6v12h-6zM141 64v14M138 68h6v6h-6zM153 64v22M150 68h6v14h-6z" fill="#1d6cf0" stroke="#1d6cf0"/></svg><i class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>Add screenshot</span></button>`;
       });
       const n = shots.filter(Boolean).length, btn = $("#photos-next");
-      btn.disabled = !n;
-      btn.textContent = "Next";
+      btn.hidden = !n;
       $("#photos-later").hidden = n > 0;
     };
     // Phone photos are several MB: make them at most 1800px, which is still easy to read on a chart.
@@ -139,12 +135,14 @@
     const setOn = v => {
       on = v;
       $$(".pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.on === v));
-      saveDraft(); showNumber(); numberTitle();
+      saveDraft(); showNumber();
     };
     $(".pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOn(b.dataset.on); });
     ["input", "change"].forEach(ev => stepEl("number").addEventListener(ev, showNumber));
     stepEl("number").addEventListener("click", () => setTimeout(showNumber, 0));   // after picking a country
     setOn(on);
+    // Red goes away as soon as they fix it.
+    [["name", "#name-err"], ["phone", "#phone-err"], ["email", "#email-err"]].forEach(([k, e]) => form[k].addEventListener("input", () => { form[k].removeAttribute("aria-invalid"); $(e).hidden = true; }));
     const numberOk = () => {
       const p = phone.check(true);
       showNumber();
@@ -153,35 +151,26 @@
       return p && p.ok ? p : null;
     };
     $("#number-next").addEventListener("click", () => { if (numberOk()) next(); });
-
-    const nameNext = () => {
-      form.name.value = tidyName(form.name.value);
-      const ok = !!form.name.value;
-      form.name.setAttribute("aria-invalid", !ok); $("#name-err").textContent = "Add your name."; $("#name-err").hidden = ok;
-      if (ok) next(); else form.name.focus();
-    };
-    $("#name-next").addEventListener("click", nameNext);
-
     /* ---------- Send ---------- */
     form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (current === "name") return nameNext();                       // Enter in a box
-      if (current === "number") { if (numberOk()) next(); return; }
-      if (current !== "email" || busy) return;
-      const err = $("#email-err"), name = tidyName(form.name.value), email = form.email.value.trim();
-      if (!name) return show("name");
+      if (current === "number") { if (numberOk()) next(); return; }   // Enter in the box
+      if (current !== "person" || busy) return;
+      const name = form.name.value = tidyName(form.name.value), email = form.email.value.trim();
+      const bad = (box, err, text) => { box.setAttribute("aria-invalid", !!text); err.textContent = text; err.hidden = !text; return text ? box : null; };
+      const noName = bad(form.name, $("#name-err"), name ? "" : "Add your name.");
+      const noEmail = bad(form.email, $("#email-err"), emailOk(email) ? "" : "That email doesn't look right.");
+      if (noName || noEmail) { (noName || noEmail).focus(); analytics.once("s:optin_error"); return; }
       const p = phone.check(false);
       if (!p || !p.ok) return show("number");
-      form.email.setAttribute("aria-invalid", !emailOk(email));
-      if (!emailOk(email)) { err.textContent = "That email doesn't look right."; err.hidden = false; form.email.focus(); analytics.once("s:optin_error"); return; }
-      err.hidden = true; busy = true;
+      busy = true;
       lead = { name, email, phone: p.e164, phoneNational: form.phone.value.trim(), country: p.country };
       store.set("lead", lead);
       const pics = shots.filter(Boolean);
       const check = { on, picked: pics.length, sent: 0, at: Date.now() };
       store.set("trade_check", check); store.set("booking", {});
       // The answers go first and on their own, so a slow photo can never lose the lead.
-      sendLead({ name, email, phone: lead.phone, country: lead.country, ...a, contact_on: on, note: form.note.value.trim(),
+      sendLead({ name, email, phone: lead.phone, country: lead.country, ...a, contact_on: on,
         photo_count: String(pics.length), stage: "trades_in" }, "optin");
       analytics.once("s:optin", { now: true });
       if (pics.length) {
@@ -225,17 +214,16 @@
 
     const offer = () => {
       const live = isLive(), n = left();
-      $("#pick-title").textContent = live ? (name ? `${name}, I'll review your trades live.` : "I'll review your trades live.") : (name ? `${name}, let's go through your trades.` : "Let's go through your trades.");
-      $("#pick-lead").textContent = live ? `I'm hopping on with the next ${TC.live} people myself. Pick a time.` : "Pick a time. I review them before the call.";
-      $("#qa-who").textContent = live ? "Me. We go through your trades together." : "My team. They go through my review with you.";
-      $("#left").hidden = !live || n === null || n >= TC.live;
-      $("#left").textContent = n === 1 ? "Last spot" : `${n} spots left`;
+      $("#pick-title").textContent = name ? `Book your free call, ${name}.` : "Book your free call.";
+      $("#pick-lead").textContent = live ? "I'll review your trade with you, live on the call." : "My team goes through my review with you on the call.";
+      $("#left").hidden = !live;
+      $("#left").textContent = `First ${TC.live} people only` + (n === null || n >= TC.live ? "" : n === 1 ? ". Last spot" : `. ${n} left`);
     };
     offer(); loadLive(offer);
     if (known) {
       const paintWa = () => {
-        const missing = check.sent > 0 ? "" : check.picked ? "Your screenshots didn't come through, send them there. " : "Send your 2 trades there. ";
-        wa.innerHTML = `I'll message you at <b>${esc(pretty(lead.phone))}</b>. ${missing}<button type="button">Change</button>`;
+        const missing = check.sent > 0 ? "" : check.picked ? "Your trade didn't upload, so send it there. " : "Send me your trade there. ";
+        wa.innerHTML = `I'll ${onWa ? "WhatsApp" : "text"} you at <b>${esc(pretty(lead.phone))}</b>. ${missing}<button type="button">Change</button>`;
         wa.hidden = false;
         $("button", wa).addEventListener("click", () => { fix.hidden = false; fix.phone.focus(); });
       };
@@ -262,32 +250,35 @@
     window.onCallBooked = () => {
       const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null;
       $("#pick").hidden = true; $("#done").hidden = false;
-      $("#done-title").textContent = name ? `You're in, ${name}.` : "You're in.";
+      sendBudget();
+      $("#done-title").textContent = name ? `You're booked, ${name}.` : "You're booked.";
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
       if (known) {
         const open = $("#wa-open"), title = $("#todo-wa-title"), text = $("#todo-wa-text");
-        text.textContent = check.sent ? "" : "Send me your 2 trades there before the call.";
+        text.textContent = check.sent ? "" : "Send me your trade there.";
         if (onWa && TC.whatsapp) {
-          title.textContent = "Text me so I have your number";
-          open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent ? "You've got my trades." : "Here are my 2 trades:"));
+          title.textContent = "Now send me a WhatsApp.";
+          open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent ? "You've got my trade." : "Here is my trade:"));
           open.hidden = false;
           open.addEventListener("click", () => analytics.once("s:wa_open", { now: true }));
-        } else title.innerHTML = `Watch your ${onWa ? "WhatsApp" : "texts"}. I'm writing to ${esc(pretty(lead.phone)).replace(/ /g, "&nbsp;")}.`;
+        } else title.textContent = `I'll ${onWa ? "WhatsApp" : "text"} you before the call.`;
       } else $("#todo-wa").hidden = true;
-      if (!lead.email) $("#todo-money").hidden = true;
       const c = callCalendar.links({ start: b.start, end: b.end, minutes: TC.minutes, title: "Live trade review with Ace Trades", details: "The call link is in your email.", email: lead.email });
       $("#add-google").href = c.google; $("#add-outlook").href = c.outlook;
       if (c.apple) { $("#add-apple").href = c.apple; $("#add-apple").hidden = false; }
       scrollTo(0, 0); $("#done-title").focus({ preventScroll: true });
     };
-    $("#money").addEventListener("click", e => {
-      const b = e.target.closest(".opt");
-      if (!b) return;
-      $$(".opt", $("#money")).forEach(o => o.setAttribute("aria-pressed", o === b));
-      $("#money-ok").hidden = false;
-      sendLead({ name: lead.name || "", email: lead.email, investment: b.dataset.value, stage: "money" }, "application");
+    /* ---------- Budget ----------
+       Asked by the calendar itself: a required question on the GoHighLevel form that comes after picking a time and
+       before booking it. If the calendar's "booked" message holds the answer, it goes to the sheet too. */
+    const sendBudget = () => {
+      const { budget } = store.get("booking") || {};
+      if (!budget || !lead.email) return;
+      sendLead({ name: lead.name || "", email: lead.email, investment: budget, stage: "money" }, "application");
       analytics.once("s:money", { now: true });
-    });
+    };
+
+    if (!qs.has("booked")) initCalendar();
 
     // Backup: set NeetoCal's "redirect after booking" to /booking?booked=1. If it opens inside the calendar's own
     // frame it moves the whole page there. They only count as booked once.
