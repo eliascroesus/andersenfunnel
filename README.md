@@ -64,12 +64,12 @@ earnings claims:
 - **Nothing else on the domain:** the old pages and the results images were deleted, so there's no other page on
   acetradesjournal.com with payout claims.
 
-### Send two trades (`/start`) and pick a time (`/booking`)
+### Send a trade (`/start`) and pick a time (`/booking`)
 
 The main path from the Instagram bio, the Discord and the Whop. Both pages are plain on purpose, so they read like a form.
 
-1. **`/start`**: two screenshots first, then one tap per screen (market, account, size, experience), then their WhatsApp number
-   (or text), then name and email. The answers are sent first, then the screenshots.
+1. **`/start`**: one screenshot first, then one tap per screen (market, account, size, experience), then their WhatsApp number
+   (or text), then name and email. The answers are sent first, then the screenshot.
 2. **`/booking`**: the budget question first (the calendar opens once they answer), then the calendar, with their number and a "Change" link under it. It also works for people a
    setter sends straight here. After booking the same page shows the next steps: WhatsApp and add to calendar.
 

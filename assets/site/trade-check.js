@@ -1,4 +1,4 @@
-/* /start (send two trades) and /booking (pick a time). Loaded after funnel.js and uses its helpers: CONFIG, store, lead,
+/* /start (send a trade) and /booking (pick a time). Loaded after funnel.js and uses its helpers: CONFIG, store, lead,
    sendLead, phoneField, initCalendar, mountVideo and analytics. Settings are in CONFIG.tradeCheck in funnel.js. */
 (() => {
   const TC = CONFIG.tradeCheck;
@@ -29,7 +29,7 @@
     const a = {};                       // the answers so far (kept, so a reload doesn't lose them; screenshots aren't)
     ["market", "trading_on", "account_size", "experience"].forEach(k => { if (saved.a && saved.a[k]) a[k] = saved.a[k]; });
     let on = saved.on || "WhatsApp", current = "photos", locked = false, busy = false;
-    const shots = [null, null];         // { blob, url }
+    const shots = [null];               // { blob, url }; add a null for each extra screenshot
     const stepEl = s => $(`[data-step="${s}"]`, form);
 
     // Which questions this person gets. Nobody is asked the size of an account they no longer have.
@@ -46,7 +46,7 @@
       const list = order(), i = list.indexOf(s);
       bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : (i / list.length) * 100) + "%";
       back.hidden = s === "photos" || s === "sending";
-      if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending them?" : "Who's this?";
+      if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending it?" : "Who's this?";
       // The phone's own back button goes to the question before, not off the page.
       if (push) { history.pushState({ step: s }, ""); scrollTo(0, 0); $("h1, h2", stepEl(s))?.focus({ preventScroll: true }); }
       analytics.once("q:start:" + s);
@@ -70,12 +70,12 @@
     });
     paint();
 
-    /* ---------- The two screenshots ---------- */
+    /* ---------- The screenshot ---------- */
     const drawShots = () => {
       $$(".shot").forEach((el, i) => {
         el.innerHTML = shots[i]
-          ? `<img src="${shots[i].url}" alt="Trade ${i + 1}"><button type="button" class="del" data-del="${i}" aria-label="Remove trade ${i + 1}">Remove</button>`
-          : `<button type="button" class="add"><svg class="ghost" viewBox="0 0 160 96" aria-hidden="true"><path d="M7 62v12M4 66h6v4h-6zM18 54v16M15 58h6v8h-6zM29 48v14M26 52h6v6h-6zM41 48v12M38 52h6v4h-6zM52 40v20M49 44h6v12h-6zM63 32v16M60 36h6v8h-6zM74 32v13M71 36h6v5h-6zM85 26v19M82 30h6v11h-6zM97 18v16M94 22h6v8h-6zM108 18v12M105 22h6v4h-6zM119 22v44M116 26h6v36h-6zM130 58v20M127 62h6v12h-6zM141 64v14M138 68h6v6h-6zM153 64v22M150 68h6v14h-6z" fill="#1d6cf0" stroke="#1d6cf0"/></svg><i class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>${i ? "Add trade 2" : "Add trade 1"}</span></button>`;
+          ? `<img src="${shots[i].url}" alt="Your trade"><button type="button" class="del" data-del="${i}" aria-label="Remove screenshot">Remove</button>`
+          : `<button type="button" class="add"><svg class="ghost" viewBox="0 0 160 96" preserveAspectRatio="none" aria-hidden="true"><path d="M7 62v12M4 66h6v4h-6zM18 54v16M15 58h6v8h-6zM29 48v14M26 52h6v6h-6zM41 48v12M38 52h6v4h-6zM52 40v20M49 44h6v12h-6zM63 32v16M60 36h6v8h-6zM74 32v13M71 36h6v5h-6zM85 26v19M82 30h6v11h-6zM97 18v16M94 22h6v8h-6zM108 18v12M105 22h6v4h-6zM119 22v44M116 26h6v36h-6zM130 58v20M127 62h6v12h-6zM141 64v14M138 68h6v6h-6zM153 64v22M150 68h6v14h-6z" fill="#1d6cf0" stroke="#1d6cf0"/></svg><i class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>Add screenshot</span></button>`;
       });
       const n = shots.filter(Boolean).length, btn = $("#photos-next");
       btn.hidden = !n;
@@ -215,14 +215,14 @@
     const offer = () => {
       const live = isLive(), n = left();
       $("#pick-title").textContent = name ? `Book your free call, ${name}.` : "Book your free call.";
-      $("#pick-lead").textContent = live ? "I'll review your trades with you, live on the call." : "My team goes through my review with you on the call.";
+      $("#pick-lead").textContent = live ? "I'll review your trade with you, live on the call." : "My team goes through my review with you on the call.";
       $("#left").hidden = !live;
       $("#left").textContent = `First ${TC.live} people only` + (n === null || n >= TC.live ? "" : n === 1 ? ". Last spot" : `. ${n} left`);
     };
     offer(); loadLive(offer);
     if (known) {
       const paintWa = () => {
-        const missing = check.sent > 0 ? "" : check.picked ? "Your trades didn't upload, so send them there. " : "Send me your 2 trades there. ";
+        const missing = check.sent > 0 ? "" : check.picked ? "Your trade didn't upload, so send it there. " : "Send me your trade there. ";
         wa.innerHTML = `I'll ${onWa ? "WhatsApp" : "text"} you at <b>${esc(pretty(lead.phone))}</b>. ${missing}<button type="button">Change</button>`;
         wa.hidden = false;
         $("button", wa).addEventListener("click", () => { fix.hidden = false; fix.phone.focus(); });
@@ -255,10 +255,10 @@
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
       if (known) {
         const open = $("#wa-open"), title = $("#todo-wa-title"), text = $("#todo-wa-text");
-        text.textContent = check.sent ? "" : "Send me your 2 trades there.";
+        text.textContent = check.sent ? "" : "Send me your trade there.";
         if (onWa && TC.whatsapp) {
           title.textContent = "Now send me a WhatsApp.";
-          open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent ? "You've got my trades." : "Here are my 2 trades:"));
+          open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent ? "You've got my trade." : "Here is my trade:"));
           open.hidden = false;
           open.addEventListener("click", () => analytics.once("s:wa_open", { now: true }));
         } else title.textContent = `I'll ${onWa ? "WhatsApp" : "text"} you before the call.`;

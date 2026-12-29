@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>I'll break down your trades</title>
-<meta name="description" content="And show you what you can do better. Free.">
+<title>Upload your recent trade</title>
+<meta name="description" content="I'll break it down and show you what you can do better. Free.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico?v=bw" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=bw">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.ace-trades.com/start">
 <link rel="canonical" href="https://www.ace-trades.com/start">
-<meta property="og:title" content="I'll break down your trades">
-<meta property="og:description" content="And show you what you can do better. Free.">
+<meta property="og:title" content="Upload your recent trade">
+<meta property="og:description" content="I'll break it down and show you what you can do better. Free.">
 <meta property="og:image" content="https://www.ace-trades.com/og-trade-check.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,16 +32,15 @@
 
   <form id="form" novalidate>
     <section class="step" data-step="photos" aria-labelledby="t-photos">
-      <h1 id="t-photos" tabindex="-1">I'll break down your trades.</h1>
-      <p class="lead">And show you what you can do better. Free.</p>
+      <h1 id="t-photos" tabindex="-1">Upload your recent trade.</h1>
+      <p class="lead">I'll break it down and show you what you can do better. Free.</p>
       <div class="shots">
         <div class="shot" data-shot="0"></div>
-        <div class="shot" data-shot="1"></div>
       </div>
-      <input type="file" id="file" accept="image/*" multiple hidden>
+      <input type="file" id="file" accept="image/*" hidden>
       <p class="err" id="photo-err" role="alert" hidden></p>
       <button type="button" class="btn" id="photos-next" hidden>Next</button>
-      <button type="button" class="link" id="photos-later">I'll send them later</button>
+      <button type="button" class="link" id="photos-later">I'll send it later</button>
     </section>
 
     <section class="step" data-step="market" hidden aria-labelledby="t-market">
@@ -81,7 +80,7 @@
     </section>
 
     <section class="step" data-step="person" hidden aria-labelledby="t-person">
-      <h2 class="q" id="t-person" tabindex="-1">Who's sending them?</h2>
+      <h2 class="q" id="t-person" tabindex="-1">Who's sending it?</h2>
       <label class="field"><span>Name</span><input class="input" name="name" type="text" autocomplete="name"></label>
       <p class="err" id="name-err" role="alert" hidden></p>
       <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" inputmode="email"></label>
@@ -92,7 +91,7 @@
 
     <section class="step sending" data-step="sending" hidden aria-labelledby="t-sending">
       <div class="thumbs" id="thumbs"></div>
-      <h2 class="q" id="t-sending" tabindex="-1">Sending your trades…</h2>
+      <h2 class="q" id="t-sending" tabindex="-1">Sending your trade…</h2>
       <div class="load" aria-hidden="true"><i id="load"></i></div>
     </section>
 
