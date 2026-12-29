@@ -9,6 +9,8 @@
  *   - Source Link          → the /go/… tracked link (or app/site) they came from, as on /admin.
  *   - GoHighLevel (optional) → the same lead also goes to GoHighLevel; see further down this file.
  *     Leads already in the sheet are sent with the sheet's "GoHighLevel" menu → "Push old leads to GoHighLevel".
+ *   - /start (send two trades) → the answers in their own columns and the two screenshots in a Google Drive folder
+ *                            ("Andersen - Trade screenshots"), with links in the "Trade Photos" column.
  *   - Telegram (optional)  → booked calls are posted to a Telegram group; see the bottom of this file.
  *
  * Setup (once):
@@ -60,18 +62,32 @@ const COLUMNS = [
   ['Ready To Fix', 'ready'],
   ['Sent To GHL', '@ghl'],   // when the lead was last sent to GoHighLevel; empty = not sent yet
   ['Source Link', 'source_link'],   // the /go/… link they came from, as on /admin (or the app/site)
+  // From /start:
+  ['Market', 'market'],
+  ['Trading On', 'trading_on'],
+  ['Account Size', 'account_size'],
+  ['Accounts Blown', 'blown'],
+  ['What Killed It', 'killed_by'],
+  ['Their Note', 'note'],
+  ['Contact On', 'contact_on'],         // WhatsApp or Text
+  ['Photos Picked', 'photo_count'],     // how many screenshots they chose
+  ['Trade Photos', 'photos'],           // links to the ones that arrived
+  ['Call Time', 'call_time'],
 ];
 const HEADERS = COLUMNS.map(([header]) => header);
 const EMAIL_COL = COLUMNS.findIndex(([, field]) => field === 'email');
 
 function setup() {
   ensureHeaders_(getSheet_());
+  console.log('Screenshots go here (share this folder with Andersen and the closers): ' + photoFolder_().getUrl());
 }
 
 function doPost(e) {
   const params = (e && e.parameter) || {};
   // GoHighLevel's (free) Webhook action posts here when a call is booked; see Telegram at the bottom.
   if (params.source === 'ghl-booked') return json_(telegramBooking_(e, params));
+  // The two screenshots from /start.
+  if (params.source === 'photos') return json_(savePhotos_(e));
   const type = params.type || 'optin';
   let result;
   const lock = LockService.getScriptLock();
@@ -95,7 +111,64 @@ function doPost(e) {
     console.error('GoHighLevel: ' + err);
     if (result.row) markSent_(result.row, '');
   }
+  // /start and its booking page also go to Telegram (new trades to the team, booked calls to Andersen).
+  if (result.ok && params.version === TRADE_CHECK) {
+    try { tradeCheckAlert_(type, params, result.row); } catch (err) { console.error('Telegram: ' + err); }
+  }
   return json_(result);
+}
+
+/* ---------- The two screenshots from /start ----------
+ * The page sends { email, photos: [{ type, data }] } right after the answers. They're only saved for somebody
+ * whose answers came in during the last hour, at most 2 each time, so nobody can fill up the Drive.
+ * The folder stays private: share it with Andersen and the closers in Google Drive.
+ */
+const TRADE_CHECK = 'Trade Check';
+const PHOTO_FOLDER = 'Andersen - Trade screenshots';
+const PHOTO_MAX = 6 * 1024 * 1024;   // per picture, as sent
+
+function savePhotos_(e) {
+  let body = {};
+  try { body = JSON.parse((e.postData && e.postData.contents) || '{}'); } catch (err) { return { ok: false, error: 'unreadable' }; }
+  const photos = (Array.isArray(body.photos) ? body.photos : []).slice(0, 2)
+    .filter(p => p && /^image\/(jpeg|png|webp)$/.test(p.type) && typeof p.data === 'string' && p.data.length < PHOTO_MAX);
+  if (!photos.length) return { ok: false, error: 'no photos' };
+  // The answers are sent at the same moment and may still be on their way in.
+  const sheet = getSheet_();
+  let rowNum = 0;
+  for (let i = 0; i < 8 && !rowNum; i++) {
+    if (i) Utilities.sleep(1500);
+    const found = findRowByEmail_(sheet, body.email);
+    const at = found && sheet.getRange(found, 1).getValue();
+    if (at instanceof Date && Date.now() - at.getTime() < 60 * 60 * 1000) rowNum = found;
+  }
+  if (!rowNum) return { ok: false, error: 'no lead' };
+  const cell = sheet.getRange(rowNum, col_('photos'));
+  if (String(cell.getValue()).trim()) return { ok: true, saved: photos.length };   // sent twice
+  const name = String(sheet.getRange(rowNum, col_('name')).getValue()).replace(/[^\p{L}\p{N} .-]/gu, '').trim() || 'Lead';
+  const day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const files = photos.map((p, i) => photoFolder_().createFile(
+    Utilities.newBlob(Utilities.base64Decode(p.data), p.type, name + ' - ' + day + ' - trade ' + (i + 1) + '.' + p.type.split('/')[1].replace('jpeg', 'jpg'))));
+  const links = files.map(f => f.getUrl()).join('\n');
+  cell.setValue(links);
+  try {   // the links on the contact in GoHighLevel, if it has a "Trade Photos" field
+    syncToGhl_('application', { email: body.email, photos: links });
+  } catch (err) { console.error('GoHighLevel: ' + err); }
+  try { telegramPhotos_(files, '🖼 ' + name + "'s trades", 'TELEGRAM_TEAM_CHAT_ID'); } catch (err) { console.error('Telegram: ' + err); }
+  return { ok: true, saved: files.length };
+}
+
+function photoFolder_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('PHOTO_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (err) {} }
+  const folder = DriveApp.createFolder(PHOTO_FOLDER);
+  props.setProperty('PHOTO_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+// The column number of a form field.
+function col_(field) {
+  return COLUMNS.findIndex(([, f]) => f === field) + 1;
 }
 
 function saveToSheet_(type, params) {
@@ -130,8 +203,20 @@ function saveToSheet_(type, params) {
 }
 
 // Open the Web app URL in a browser to check the deployment is live.
-function doGet() {
+function doGet(e) {
+  // How many people from /start have booked, for "the next 20 live".
+  if (e && e.parameter && e.parameter.live) return json_({ booked: liveBooked_() });
   return ContentService.createTextOutput('Lead capture is running.');
+}
+
+const LIVE_CALLS = 20;   // Andersen takes this many calls himself (same number as CONFIG.tradeCheck.live on the site)
+
+function liveBooked_() {
+  const sheet = getSheet_(), n = sheet.getLastRow() - 1;
+  if (n < 1) return 0;
+  const booked = COLUMNS.findIndex(([, f]) => f === '@booked'), version = COLUMNS.findIndex(([, f]) => f === 'version'), email = COLUMNS.findIndex(([, f]) => f === 'email');
+  return new Set(sheet.getRange(2, 1, n, COLUMNS.length).getValues()
+    .filter(r => r[booked] && r[version] === TRADE_CHECK).map(r => String(r[email]).toLowerCase())).size;
 }
 
 function getSheet_() {
@@ -211,10 +296,11 @@ const GHL_STEPS = {
   waitlist:         { pipeline: 'Discord',        stage: 'Waitlist',      tag: 'ace-waitlist' },
   applied:          { pipeline: 'Discord',        stage: 'Applied',       tag: 'ace-applied' },
   not_qualified:    { pipeline: 'Discord',        stage: 'Not Qualified', tag: 'ace-not-qualified' },
-  booked:           { pipeline: '1:1 Mentorship', stage: '',              tag: 'ace-booked' },
+  trades_in:        { pipeline: '1:1 Mentorship', stage: 'Form in',       tag: 'ace-trades-in' },   // /start
+  booked:           { pipeline: '1:1 Mentorship', stage: 'Call booked',   tag: 'ace-booked' },
 };
 // The application answers that go into the note on the contact, in this order.
-const GHL_NOTE_FIELDS = ['situation', 'experience', 'motivation', 'goal', 'reason', 'obstacles', 'ready', 'investment', 'instagram'];
+const GHL_NOTE_FIELDS = ['market', 'trading_on', 'account_size', 'blown', 'killed_by', 'note', 'contact_on', 'photo_count', 'situation', 'experience', 'motivation', 'goal', 'reason', 'obstacles', 'ready', 'investment', 'instagram'];
 // Sheet fields that go into GHL's own contact fields rather than custom fields.
 const GHL_STANDARD = ['name', 'email', 'phone', 'country'];
 
@@ -223,13 +309,13 @@ function syncToGhl_(type, params) {
   const ghl = ghlConfig_();
   if (!ghl || !params.email) return false;
   // The page marks a finished application with "stage"; an answer on its own only updates fields.
-  const step = type === 'optin' || type === 'booked' ? type : GHL_STEPS[params.stage] ? params.stage : '';
+  const step = GHL_STEPS[params.stage] ? params.stage : type === 'optin' || type === 'booked' ? type : '';
   const setup = ghlSetup_(ghl);
   const contactId = ghlUpsertContact_(ghl, setup, params);
   if (!step) return true;
   ghl_(ghl, 'post', '/contacts/' + contactId + '/tags', { tags: [GHL_STEPS[step].tag] });
   ghlMoveOpportunity_(ghl, setup, contactId, params, step);
-  if (step === 'applied' || step === 'not_qualified' || step === 'waitlist') ghlNote_(ghl, contactId, params, step);
+  if (step === 'trades_in' || step === 'applied' || step === 'not_qualified' || step === 'waitlist') ghlNote_(ghl, contactId, params, step);
   return true;
 }
 
@@ -241,7 +327,7 @@ function ghlNote_(ghl, contactId, params, step) {
     .filter(([col, value]) => col && value)
     .map(([col, value]) => col[0] + ': ' + value);
   if (!lines.length) return;
-  const head = { applied: '✅ Application', not_qualified: '❌ Application (not qualified)', waitlist: '📝 Waiting list application' }[step]
+  const head = { trades_in: '🩻 Sent their trades', applied: '✅ Application', not_qualified: '❌ Application (not qualified)', waitlist: '📝 Waiting list application' }[step]
     + (params.version ? ' · ' + params.version + ({ V1: ' /apply', V2: ' /apply-2', Waitlist: ' /waitlist' }[params.version] || '') : '');
   try {
     ghl_(ghl, 'post', '/contacts/' + contactId + '/notes', { body: head + '\n\n' + lines.join('\n') });
@@ -518,14 +604,14 @@ function rowLead_(cells, rowNum) {
 // is one with an investment answer (the last question), and a waiting-list visitor who stopped part way
 // is in the Discord pipeline's first stage, like an opt-in.
 function leadSteps_(lead) {
-  const steps = [lead.version === 'Waitlist' ? 'waitlist_started' : 'optin'];
-  if (lead.investment) steps.push(DISQUALIFY.indexOf(lead.investment) >= 0 ? 'not_qualified' : lead.version === 'Waitlist' ? 'waitlist' : 'applied');
+  const steps = [lead.version === 'Waitlist' ? 'waitlist_started' : lead.version === TRADE_CHECK ? 'trades_in' : 'optin'];
+  if (lead.investment && lead.version !== TRADE_CHECK) steps.push(DISQUALIFY.indexOf(lead.investment) >= 0 ? 'not_qualified' : lead.version === 'Waitlist' ? 'waitlist' : 'applied');
   if (lead['@booked']) steps.push('booked');
   return steps;
 }
 
 function stepCounts_(leads) {
-  const names = { optin: 'opted in only', waitlist_started: "started the waiting list but didn't finish",
+  const names = { trades_in: 'sent their trades', optin: 'opted in only', waitlist_started: "started the waiting list but didn't finish",
     waitlist: 'finished the waiting list', applied: 'applied', not_qualified: 'not qualified', booked: 'booked a call', '': 'contact only' };
   const counts = {};
   leads.forEach(l => { const last = l.steps[l.steps.length - 1] || ''; counts[last] = (counts[last] || 0) + 1; });
@@ -580,7 +666,7 @@ function sendLead_(ghl, setup, lead, imported) {
   if (!lead.steps.length) return;
   ghl_(ghl, 'post', '/contacts/' + contactId + '/tags', { tags: lead.steps.map(s => GHL_STEPS[s].tag) });
   ghlMoveOpportunity_(ghl, setup, contactId, lead, lead.steps[lead.steps.length - 1]);
-  const finished = lead.steps.filter(s => s === 'applied' || s === 'not_qualified' || s === 'waitlist')[0];
+  const finished = lead.steps.filter(s => s === 'trades_in' || s === 'applied' || s === 'not_qualified' || s === 'waitlist')[0];
   if (finished) ghlNote_(ghl, contactId, lead, finished);
 }
 
@@ -668,10 +754,58 @@ function bookingTimeText_(data) {
   return text.replace('T', ' ').slice(0, 16) + (cal.selectedTimezone ? ' (' + cal.selectedTimezone + ')' : '');
 }
 
-function telegram_(text) {
+/* /start and /booking → Telegram. Two groups:
+ *   TELEGRAM_CHAT_ID       Andersen's list: every booked call, with the two screenshots, so he knows what to record.
+ *   TELEGRAM_TEAM_CHAT_ID  the sales team: everybody who sends trades, and what they could invest. Without it, those
+ *                          messages aren't sent.
+ */
+function tradeCheckAlert_(type, params, rowNum) {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('TELEGRAM_TOKEN')) return;
+  const row = getSheet_().getRange(rowNum, 1, 1, COLUMNS.length).getValues()[0];
+  const v = field => String(row[col_(field) - 1] == null ? '' : row[col_(field) - 1]).replace(/^'/, '').trim();
+  const about = [
+    '📱 ' + v('phone') + (v('contact_on') ? ' (' + v('contact_on') + ')' : ''),
+    '📈 ' + [v('market'), v('trading_on'), v('account_size')].filter(Boolean).join(', '),
+    '⏳ Trading: ' + (v('experience') || '-') + '. Blown: ' + (v('blown') || '-'),
+    '💀 Says it was: ' + (v('killed_by') || '-'),
+  ].concat(v('note') ? ['💬 "' + v('note') + '"'] : []);
+  if (type === 'optin') return telegramTeam_(['🩻 NEW TRADES FROM ' + v('name')].concat(about, Number(v('photo_count')) ? [] : ['⚠️ No screenshots yet, ask for them']).join('\n'));
+  if (type === 'application') return params.investment ? telegramTeam_('💰 ' + v('name') + ' could invest: ' + params.investment) : null;
+  if (type !== 'booked') return;
+  const start = params.call_time ? new Date(params.call_time) : null;
+  const tz = props.getProperty('TELEGRAM_TIMEZONE') || Session.getScriptTimeZone();
+  const when = start && !isNaN(start) ? Utilities.formatDate(start, tz, "EEE MMM d, h:mm a '(" + tz + ")'") : 'see the calendar';
+  const files = v('photos').split('\n').map(u => (u.match(/[-\w]{25,}/) || [])[0]).filter(Boolean)
+    .map(id => { try { return DriveApp.getFileById(id); } catch (err) { return null; } }).filter(Boolean);
+  const n = liveBooked_();
+  telegram_([n <= LIVE_CALLS ? '🔴 LIVE CALL WITH YOU (' + n + ' of ' + LIVE_CALLS + '): ' + v('name') : '🎥 RECORD THIS ONE: ' + v('name'), '🕒 Call: ' + when].concat(about, files.length ? [] : ['⚠️ No screenshots yet, the team is asking for them']).join('\n'));
+  telegramPhotos_(files, v('name'), 'TELEGRAM_CHAT_ID');
+  telegramTeam_('📅 CALL BOOKED: ' + v('name') + '\n🕒 ' + when);
+}
+
+function telegramTeam_(text) {
+  if (PropertiesService.getScriptProperties().getProperty('TELEGRAM_TEAM_CHAT_ID')) telegram_(text, 'TELEGRAM_TEAM_CHAT_ID');
+}
+
+// Sends Drive pictures into a group, one message each.
+function telegramPhotos_(files, caption, chatProp) {
+  const props = PropertiesService.getScriptProperties();
+  const token = String(props.getProperty('TELEGRAM_TOKEN') || '').trim(), chatId = String(props.getProperty(chatProp) || '').trim();
+  if (!token || !chatId) return;
+  files.forEach((f, i) => {
+    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendPhoto', {
+      method: 'post', muteHttpExceptions: true,
+      payload: { chat_id: chatId, caption: caption + ' (' + (i + 1) + ' of ' + files.length + ')', photo: f.getBlob() },
+    });
+    if (res.getResponseCode() >= 300) console.error('Telegram photo: ' + res.getContentText().slice(0, 300));
+  });
+}
+
+function telegram_(text, chatProp) {
   const props = PropertiesService.getScriptProperties();
   const token = String(props.getProperty('TELEGRAM_TOKEN') || '').trim();
-  const chatId = String(props.getProperty('TELEGRAM_CHAT_ID') || '').trim();
+  const chatId = String(props.getProperty(chatProp || 'TELEGRAM_CHAT_ID') || '').trim();
   if (!token || !chatId) throw new Error('Add TELEGRAM_TOKEN and TELEGRAM_CHAT_ID under Script properties');
   const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -682,6 +816,6 @@ function telegram_(text) {
 
 // Run this from the editor after adding the Script properties: sends a test message to the group.
 function checkTelegram() {
-  telegram_('✅ Henry funnel is connected to this group. New booked calls will show up here.');
+  telegram_('✅ The funnel is connected to this group. New booked calls will show up here.');
   console.log('Sent. Check the Telegram group.');
 }

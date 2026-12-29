@@ -64,6 +64,29 @@ earnings claims:
 - **Nothing else on the domain:** the old pages and the results images were deleted, so there's no other page on
   acetradesjournal.com with payout claims.
 
+### Send two trades (`/start`) and pick a time (`/booking`)
+
+The main path from the Instagram bio, the Discord and the Whop. Both pages are plain on purpose, so they read like a form.
+
+1. **`/start`**: one question per screen (market, account, size, experience, blown accounts, what killed the last one), two
+   screenshots, their WhatsApp number (or text), then name and email. The answers are sent first, then the screenshots.
+2. **`/booking`**: the calendar, with their number shown back to them and a "Wrong number?" link. It also works for people a
+   setter sends straight here. After booking the same page shows the next steps: WhatsApp, the money question, add to calendar.
+
+Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.tradeCheck` in `assets/site/funnel.js`
+(Andersen's WhatsApp number for the "Open WhatsApp" button, a short video above the calendar, the call length).
+
+- **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup` and allow Google Drive, then deploy a new version.
+  **Do this before anyone uses `/start`**, or the screenshots aren't saved. `setup` prints the link to the private Drive folder.
+- **"The next 20 live":** Andersen takes the first 20 calls himself, so NeetoCal has to use his calendar for those. The number left comes
+  from the sheet and the offer switches itself off at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script. Delete test bookings
+  from the sheet, they count too.
+- **Telegram:** `TELEGRAM_CHAT_ID` is Andersen's group (every booked call with its screenshots), `TELEGRAM_TEAM_CHAT_ID` the sales team's
+  (new trades, money answers, booked calls).
+- **GoHighLevel:** tags `ace-trades-in` and `ace-booked` start the WhatsApp and text workflows. Stages, if they exist in 1:1 Mentorship:
+  `Form in` and `Call booked`.
+- **NeetoCal:** as a backup, set the meeting's redirect after booking to `https://www.ace-trades.com/booking?booked=1`.
+
 ## Hosting
 
 It's a static site with no build step. On Vercel, import this repo with the default settings

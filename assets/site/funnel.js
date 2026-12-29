@@ -10,7 +10,14 @@ const CONFIG = {
   // A/B test: share of new opt-ins sent to /apply (one question at a time). The rest go to /apply-2 (the form
   // beside the calendar). Each visitor keeps the one they got. ?v=1 or ?v=2 in a link picks one; ?v=reset forgets it.
   abSplitApply: 1,
-  pages: { discord: "/discord", apply: "/apply", apply2: "/apply-2", booked: "/booked" },
+  pages: { discord: "/discord", apply: "/apply", apply2: "/apply-2", booked: "/booked", start: "/start", booking: "/booking" },
+  // /start and /booking (assets/site/trade-check.js).
+  tradeCheck: {
+    whatsapp: "",   // Andersen's WhatsApp number with country code, e.g. "+15125550123". Empty = no "Open WhatsApp" button.
+    video: "",      // short Vimeo video above the calendar, like the ones below. Empty = no video.
+    minutes: 30,    // how long the call is
+    live: 20,       // Andersen takes this many calls himself ("the next 20 live"). 0 = turn that off.
+  },
   videos: {
     vsl: "https://player.vimeo.com/video/1250675607",
     nextSteps: "https://player.vimeo.com/video/1251690491",
@@ -779,9 +786,11 @@ addEventListener("message", e => {
     if (c && c.email) { lead = { ...lead, ...c }; store.set("lead", lead); }
   }
   // The sheet matches people by email, so without one there's nothing to fill in (GoHighLevel has the booking anyway).
-  if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "" }, "booked");
+  const callTime = (window.callCalendar && callCalendar.fromMessage(e.data)) || {};
+  if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "", call_time: callTime.start || "" }, "booked");
   // The call time, if the calendar's message has it, for "Add it to your calendar" on /booked.
-  store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, ...((window.callCalendar && callCalendar.fromMessage(e.data)) || {}) });
+  store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, ...callTime });
+  if (PAGE === "booking" && window.onCallBooked) return setTimeout(window.onCallBooked, 1200);   // /booking shows its own next steps
   setTimeout(() => go("booked"), 1500);
 });
 

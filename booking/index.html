@@ -2,58 +2,72 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Book Your Free Call | Ace Trades</title>
-<meta name="description" content="Book your free call. Pick a time that works for you.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get your trades reviewed live</title>
+<meta name="description" content="Pick a time. Free.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico?v=bw" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=bw">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://acetradesjournal.com/booking">
-<link rel="canonical" href="https://acetradesjournal.com/booking">
-<meta property="og:title" content="Book Your Free Call">
-<meta property="og:description" content="Pick a time that works for you. Your confirmation comes by email and text.">
-<meta property="og:image" content="https://acetradesjournal.com/og-ace-call.jpg">
+<meta property="og:url" content="https://www.ace-trades.com/booking">
+<link rel="canonical" href="https://www.ace-trades.com/booking">
+<meta property="og:title" content="Get your trades reviewed live">
+<meta property="og:description" content="Pick a time. Free.">
+<meta property="og:image" content="https://www.ace-trades.com/og-trade-check.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Book your free call: pick a time that works for you">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/site/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.neetocal.com">
-<link rel="stylesheet" href="/assets/site/style.css">
+<link rel="stylesheet" href="/assets/site/trade-check.css">
 </head>
 <body data-page="booking">
-
-<div class="gbar"><span class="dot"></span><span>Andersen posts a <b>live trade recap</b> in the Discord every trading day</span></div>
-
-<!-- /booking: just the calendar, for the link setters send in DMs. A booking goes on to /booked like the funnel. -->
-<header class="hero hero--booking">
-  <div class="wrap">
-    <h1>Book Your <span class="accent">Free</span> Call</h1>
-    <p class="sub">Pick a time that works for you. Your confirmation comes by email and text.</p>
-    <div class="book-panel booking-panel">
-      <p class="cal__head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pick a time for your call</p>
-      <div class="cal__frame" id="cal-frame"><p class="cal__loading">Loading the calendar…</p></div>
+<main class="col col--wide">
+  <!-- Picking a time -->
+  <section id="pick">
+    <header class="host">
+      <img src="/assets/ace/web/andersen-face.webp" width="96" height="96" alt="Andersen">
+      <p>Ace Trades</p>
+      <h1 id="pick-title">I'll review your trades live.</h1>
+      <p class="lead" id="pick-lead">I'm hopping on with the next 20 people myself. Pick a time.</p>
+      <p class="left" id="left" hidden></p>
+    </header>
+    <div class="vslframe" id="note-video" hidden></div>
+    <div class="cal" id="cal-frame"><p class="cal__loading">Loading the calendar…</p></div>
+    <p class="wa" id="wa" hidden></p>
+    <form class="fix" id="fix" hidden novalidate>
+      <div class="phone"><select name="cc" aria-label="Country code"></select><input class="input" name="phone" type="tel" autocomplete="tel-national" aria-label="Phone number"></div>
+      <button class="btn" type="submit">Save</button>
+      <p class="err" id="fix-err" role="alert" hidden></p>
+    </form>
+    <div class="qa">
+      <details><summary>Who's on the call?</summary><p id="qa-who">Me. We go through your trades together.</p></details>
+      <details><summary>Do I have to buy anything?</summary><p>No. If working 1-on-1 would help you, you'll hear about it on the call.</p></details>
+      <details><summary>How long is it?</summary><p>About <span data-minutes>30</span> minutes.</p></details>
     </div>
-  </div>
-</header>
+  </section>
 
-<footer>
-  <div class="wrap">
-    <div class="brand"><img src="/assets/site/ace-logo-bw.png" width="28" height="28" loading="lazy" alt="">Ace Trades</div>
-    <nav class="foot-nav"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="mailto:andersen@acetradesjournal.com">Contact</a></nav>
-    <p>Andersen, Ace Trades and all individuals affiliated with this business assume no responsibility for the outcome or results of your trading or of our services, and do not guarantee any specific results. Your results depend, among other things, on the time you put in, your experience, the money you have available, market conditions and how you apply the education, strategies and support you receive. All content, materials and other features are for educational purposes only.</p>
-    <p>We cannot give any guarantees, either express or implied, about results or earning money with the ideas, information, tools and strategies we share. Any testimonials and results shown are from real people and describe their own personal and individual experiences. They are <b>not typical results</b>, may not reflect costs such as evaluation, reset and platform fees, and will not be specific to your circumstances or the actions you choose to take. Past performance is not indicative of future results.</p>
-    <p><b>Risk disclosure:</b> Trading futures, forex, stocks and other financial instruments involves substantial risk of loss and is not suitable for everyone. Most people who trade lose money, and most people who take prop firm evaluations do not pass them or receive a payout. Only trade with money you can afford to lose. Nothing on this site is financial, investment, legal or tax advice, and we are not a broker, adviser or prop firm. Our services are intended for people aged 18 and over.</p>
-    <p>By submitting a form on this site you agree to receive emails, calls and text messages (including automated messages) from Ace Trades about your free access and our programs. Consent is not a condition of purchase. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms</a>.</p>
-    <p><b>Not Google, Meta or TikTok:</b> This site is not a part of the Google or YouTube website, Google LLC, the Facebook, Instagram or Meta website, or Meta Platforms, Inc., nor is it a part of TikTok or ByteDance Ltd. Additionally, this site is NOT endorsed by Google, Meta or TikTok in any way. Facebook and Instagram are trademarks of Meta Platforms, Inc. YouTube is a trademark of Google LLC.</p>
-    <p>© 2026 Ace Trades. All rights reserved.</p>
-  </div>
+  <!-- After they booked -->
+  <section id="done" hidden>
+    <header class="who"><img src="/assets/ace/web/andersen-face.webp" width="56" height="56" alt="Andersen"><p><b>Ace Trades</b></p></header>
+    <h1 id="done-title" tabindex="-1">You're in.</h1>
+    <p class="lead" id="done-when">Check your email for the time.</p>
+    <div class="todo" id="todo-wa"><h2 id="todo-wa-title"></h2><p id="todo-wa-text"></p><a class="btn btn--wa" id="wa-open" target="_blank" rel="noopener" hidden>Open WhatsApp</a></div>
+    <div class="todo" id="todo-money"><h2>How much could you put into fixing this?</h2><div class="opts opts--two" id="money"><button type="button" class="opt" data-value="Under $500">Under $500</button><button type="button" class="opt" data-value="$500 to $1,000">$500 to $1,000</button><button type="button" class="opt" data-value="$1,000 to $3,000">$1,000 to $3,000</button><button type="button" class="opt" data-value="$3,000 or more">$3,000 or more</button></div><p class="ok" id="money-ok" role="status" hidden>Got it.</p></div>
+    <p class="cals">Add to calendar <a id="add-google" target="_blank" rel="noopener">Google</a><a id="add-apple" hidden>Apple</a><a id="add-outlook" target="_blank" rel="noopener">Outlook</a></p>
+  </section>
+</main>
+<footer class="foot">
+  <nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:andersen@acetradesjournal.com">Contact</a></nav>
+  <p>Trading is risky and most people lose money. Education, not financial advice. No guaranteed results. 18+. Not affiliated with Meta, WhatsApp, Google or TikTok. © 2026 Ace Trades.</p>
 </footer>
 
 <script defer src="/assets/track.js"></script>
 <script defer src="/assets/phone-lib.js"></script>
 <script defer src="/assets/lead-form.js"></script>
 <script defer src="/assets/call-calendar.js"></script>
+<script defer src="/assets/vimeo-player.min.js"></script>
 <script defer src="/assets/site/funnel.js"></script>
+<script defer src="/assets/site/trade-check.js"></script>
 </body>
 </html>
