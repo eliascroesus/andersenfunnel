@@ -25,15 +25,15 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="col">
   <header class="who">
-    <img src="/assets/ace/web/andersen-face.webp" width="48" height="48" alt="Andersen">
-    <p><b>Andersen</b><span>@_acetrades_</span></p>
+    <img src="/assets/ace/web/andersen-face.webp" width="56" height="56" alt="Andersen">
+    <p><b>Ace Trades</b><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>Andersen, @_acetrades_</span></p>
   </header>
   <button type="button" class="back" id="back" hidden>← Back</button>
 
   <form id="form" novalidate>
     <section class="step" data-step="market" aria-labelledby="t-hero">
       <h1 id="t-hero" tabindex="-1">I'll review your trades and tell you what you did wrong.</h1>
-      <p class="lead">Free. Takes a minute.</p>
+      <p class="lead">Free. 1 minute.</p>
       <h2 class="q q--first">What do you trade?</h2>
       <div class="opts"><button type="button" class="opt" data-key="market" data-value="Futures">Futures</button><button type="button" class="opt" data-key="market" data-value="Forex">Forex</button><button type="button" class="opt" data-key="market" data-value="Crypto">Crypto</button><button type="button" class="opt" data-key="market" data-value="Stocks or options">Stocks or options</button></div>
     </section>
@@ -59,30 +59,39 @@
     </section>
 
     <section class="step" data-step="blown" hidden aria-labelledby="t-blown">
-      <h2 class="q" id="t-blown" tabindex="-1">How many accounts have you blown?</h2><p class="help">Evals count too.</p>
+      <h2 class="q" id="t-blown" tabindex="-1">How many accounts have you blown?</h2>
       <div class="opts"><button type="button" class="opt" data-key="blown" data-value="None yet">None yet</button><button type="button" class="opt" data-key="blown" data-value="1 or 2">1 or 2</button><button type="button" class="opt" data-key="blown" data-value="3 to 5">3 to 5</button><button type="button" class="opt" data-key="blown" data-value="6 or more">6 or more</button></div>
     </section>
 
     <section class="step" data-step="killed_by" hidden aria-labelledby="t-killed_by">
+      <p class="say" data-say="blown" hidden></p>
       <h2 class="q" id="t-killed_by" tabindex="-1">What killed the last one?</h2>
       <div class="opts"><button type="button" class="opt" data-key="killed_by" data-value="I tried to win a loss back">I tried to win a loss back</button><button type="button" class="opt" data-key="killed_by" data-value="I sized up">I sized up</button><button type="button" class="opt" data-key="killed_by" data-value="I forced trades near the target">I forced trades near the target</button><button type="button" class="opt" data-key="killed_by" data-value="The prop firm rules">The prop firm rules</button><button type="button" class="opt" data-key="killed_by" data-value="No idea">No idea</button></div>
     </section>
 
     <section class="step" data-step="photos" hidden aria-labelledby="t-photos">
-      <h2 class="q" id="t-photos" tabindex="-1">Show me two trades that went wrong.</h2><p class="help">Screenshots are fine.</p>
+      <p class="say" data-say="killed_by" hidden></p>
+      <h2 class="q" id="t-photos" tabindex="-1">Show me two trades that went wrong.</h2>
       <div class="shots">
         <div class="shot" data-shot="0"></div>
         <div class="shot" data-shot="1"></div>
       </div>
       <input type="file" id="file" accept="image/*" multiple hidden>
       <p class="err" id="photo-err" role="alert" hidden></p>
-      <label class="field"><span>What were you thinking? <em>Optional</em></span><textarea name="note" rows="2" maxlength="400"></textarea></label>
+      <textarea class="note" name="note" rows="2" maxlength="400" placeholder="What were you thinking? (optional)" aria-label="What were you thinking? Optional"></textarea>
       <button type="button" class="btn" id="photos-next" disabled>Next</button>
       <button type="button" class="link" id="photos-later">I'll send them later</button>
     </section>
 
+    <section class="step" data-step="name" hidden aria-labelledby="t-name">
+      <h2 class="q" id="t-name" tabindex="-1">What's your name?</h2>
+      <input class="input input--solo" name="name" type="text" autocomplete="name" aria-label="Your name">
+      <p class="err" id="name-err" role="alert" hidden></p>
+      <button type="button" class="btn" id="name-next">Next</button>
+    </section>
+
     <section class="step" data-step="number" hidden aria-labelledby="t-number">
-      <h2 class="q" id="t-number" tabindex="-1">Where should I send your review?</h2><p class="help"><span id="number-help">The one your WhatsApp is on.</span></p>
+      <h2 class="q" id="t-number" tabindex="-1">Where should I send your review?</h2>
       <div class="pick" role="group" aria-label="How should I message you?">
         <button type="button" data-on="WhatsApp" aria-pressed="true">WhatsApp</button><button type="button" data-on="Text" aria-pressed="false">I don't use WhatsApp</button>
       </div>
@@ -92,22 +101,22 @@
       <button type="button" class="btn" id="number-next">Next</button>
     </section>
 
-    <section class="step" data-step="name" hidden aria-labelledby="t-name">
-      <h2 class="q" id="t-name" tabindex="-1">Last one. Who am I sending it to?</h2>
-      <label class="field"><span>Full name</span><input class="input" name="name" type="text" autocomplete="name"></label>
-      <label class="field"><span>Email, for your call link</span><input class="input" name="email" type="email" autocomplete="email" inputmode="email"></label>
-      <p class="err" id="name-err" role="alert" hidden></p>
-      <button type="submit" class="btn" id="send">Send my trades</button>
-      <p class="fine">By sending this you agree to get WhatsApp messages, texts, calls and emails (some automated) from Ace Trades about your trades and our programs. You don't have to buy anything. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy">Privacy</a> and <a href="/terms">Terms</a>.</p>
+    <section class="step" data-step="email" hidden aria-labelledby="t-email">
+      <h2 class="q" id="t-email" tabindex="-1">And your email?</h2>
+      <input class="input input--solo" name="email" type="email" autocomplete="email" inputmode="email" aria-label="Your email">
+      <p class="err" id="email-err" role="alert" hidden></p>
+      <button type="submit" class="btn" id="send">Send to Andersen</button>
+      <p class="fine">By sending you agree to WhatsApp messages, texts, calls and emails (some automated) from Ace Trades about your trades and our programs. No purchase needed. Rates may apply. Reply STOP to opt out. <a href="/privacy">Privacy</a>, <a href="/terms">Terms</a>.</p>
     </section>
 
-    <section class="step" data-step="sending" hidden aria-labelledby="t-sending">
-      <h2 class="q" id="t-sending" tabindex="-1">Sending your trades…</h2>
-      <div class="load" aria-hidden="true"><i id="load"></i></div><p class="help">Keep this page open for a few seconds.</p>
+    <section class="step sending" data-step="sending" hidden aria-labelledby="t-sending">
+      <div class="thumbs" id="thumbs"></div>
+      <h2 class="q" id="t-sending" tabindex="-1">Sending to Andersen…</h2>
+      <div class="load" aria-hidden="true"><i id="load"></i></div>
     </section>
 
     <section class="step" data-step="none" hidden aria-labelledby="t-none">
-      <h2 class="q" id="t-none" tabindex="-1">There's nothing for me to look at yet.</h2><p class="help">Come back once you've taken a few trades. Until then, watch how I trade in the free Discord.</p>
+      <h2 class="q" id="t-none" tabindex="-1">There's nothing for me to look at yet.</h2><p class="help">Watch me trade in the free Discord first.</p>
       <a class="btn" href="/discord">Join the free Discord</a>
     </section>
   </form>
