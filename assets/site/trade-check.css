@@ -34,7 +34,7 @@ h1:focus, h2:focus { outline: none; }
 .back { border: 0; background: none; color: var(--soft); font-size: 15px; padding: 10px 10px 10px 0; margin: -14px 0 8px; cursor: pointer; }
 
 h1 { font-size: clamp(31px, 8.4vw, 42px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
-.lead { margin-top: 14px; font-size: 18px; color: #353a43; text-wrap: pretty; }
+.lead { margin-top: 14px; font-size: 18px; color: #353a43; text-wrap: balance; }
 .q { font-size: clamp(25px, 6.6vw, 32px); line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 .help { margin-top: 10px; color: var(--soft); text-wrap: pretty; }
 
@@ -73,13 +73,13 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .shot button.del { position: absolute; top: 8px; right: 8px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(20, 22, 26, .86); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
 
 /* Phone */
-.field__top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
-.field .field__top span { margin: 0; }
-.field__top button { border: 0; background: none; padding: 8px 0 8px 12px; margin: -8px 0; font-size: 14.5px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.field .phone { margin-top: 0; }
+.pick { display: grid; grid-template-columns: 1fr 1.5fr; gap: 4px; padding: 4px; margin-top: 20px; background: var(--fill); border-radius: 13px; }
+.pick button { min-height: 48px; border: 0; border-radius: 10px; background: none; font-size: 16px; font-weight: 500; color: var(--soft); cursor: pointer; }
+.pick button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 22, 26, .18); }
 .phone { display: grid; grid-template-columns: 112px 1fr; gap: 10px; margin-top: 14px; }
-.goes { margin-top: 9px; font-size: 15px; color: var(--soft); }
-.goes b { white-space: nowrap; font-weight: 600; color: var(--ink); }
+.goes { margin-top: 14px; padding: 13px 16px; border-radius: 12px; background: var(--fill); font-size: 16px; }
+.goes b { white-space: nowrap; font-weight: 600; }
+.goes.is-wa { background: var(--wa-fill); color: #0d4f2a; }
 
 .load { height: 8px; margin-top: 24px; border-radius: 99px; background: var(--fill); overflow: hidden; }
 .load i { display: block; height: 100%; width: 8%; border-radius: inherit; background: var(--blue); transition: width .5s ease; }
@@ -103,7 +103,6 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .todo .btn { margin-top: 16px; }
 .opts--two { grid-template-columns: 1fr 1fr; }
 .opts--two .opt { padding: 12px 10px; text-align: center; font-size: 16px; }
-.todo .ok { color: var(--wa); font-weight: 600; }
 .cals { margin-top: 10px; color: var(--soft); font-size: 16px; }
 .cals a { display: inline-block; padding: 10px 0; margin: 0 6px 0 6px; color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
 

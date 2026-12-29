@@ -36,7 +36,7 @@
     const order = () => {
       const prop = a.trading_on === "A prop firm eval" || a.trading_on === "A funded account";
       const size = prop ? ["size_prop"] : a.trading_on === "My own money" ? ["size_own"] : [];
-      return ["photos", "market", "trading_on", ...size, "experience", "details"];
+      return ["photos", "market", "trading_on", ...size, "experience", "number", "person"];
     };
     const saveDraft = () => store.set("trade_check_draft", { a, on });
 
@@ -46,6 +46,7 @@
       const list = order(), i = list.indexOf(s);
       bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : (i / list.length) * 100) + "%";
       back.hidden = s === "photos" || s === "sending";
+      if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending them?" : "Who's this?";
       // The phone's own back button goes to the question before, not off the page.
       if (push) { history.pushState({ step: s }, ""); scrollTo(0, 0); $("h1, h2", stepEl(s))?.focus({ preventScroll: true }); }
       analytics.once("q:start:" + s);
@@ -74,7 +75,7 @@
       $$(".shot").forEach((el, i) => {
         el.innerHTML = shots[i]
           ? `<img src="${shots[i].url}" alt="Trade ${i + 1}"><button type="button" class="del" data-del="${i}" aria-label="Remove trade ${i + 1}">Remove</button>`
-          : `<button type="button" class="add"><svg class="ghost" viewBox="0 0 160 96" aria-hidden="true"><path d="M7 62v12M4 66h6v4h-6zM18 54v16M15 58h6v8h-6zM29 48v14M26 52h6v6h-6zM41 48v12M38 52h6v4h-6zM52 40v20M49 44h6v12h-6zM63 32v16M60 36h6v8h-6zM74 32v13M71 36h6v5h-6zM85 26v19M82 30h6v11h-6zM97 18v16M94 22h6v8h-6zM108 18v12M105 22h6v4h-6zM119 22v44M116 26h6v36h-6zM130 58v20M127 62h6v12h-6zM141 64v14M138 68h6v6h-6zM153 64v22M150 68h6v14h-6z" fill="#1d6cf0" stroke="#1d6cf0"/></svg><i class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>${i ? "Trade 2" : "Trade 1"}</span></button>`;
+          : `<button type="button" class="add"><svg class="ghost" viewBox="0 0 160 96" aria-hidden="true"><path d="M7 62v12M4 66h6v4h-6zM18 54v16M15 58h6v8h-6zM29 48v14M26 52h6v6h-6zM41 48v12M38 52h6v4h-6zM52 40v20M49 44h6v12h-6zM63 32v16M60 36h6v8h-6zM74 32v13M71 36h6v5h-6zM85 26v19M82 30h6v11h-6zM97 18v16M94 22h6v8h-6zM108 18v12M105 22h6v4h-6zM119 22v44M116 26h6v36h-6zM130 58v20M127 62h6v12h-6zM141 64v14M138 68h6v6h-6zM153 64v22M150 68h6v14h-6z" fill="#1d6cf0" stroke="#1d6cf0"/></svg><i class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>${i ? "Add trade 2" : "Add trade 1"}</span></button>`;
       });
       const n = shots.filter(Boolean).length, btn = $("#photos-next");
       btn.hidden = !n;
@@ -128,17 +129,17 @@
     const showNumber = () => {
       const p = form.phone.value.trim() ? readPhone(form.phone.value, phone.country()) : null;
       goes.hidden = !(p && p.ok);
-      if (p && p.ok) { goes.innerHTML = `Is <b>${esc(pretty(p.e164))}</b> right?`; perr.hidden = true; }
+      if (p && p.ok) { goes.innerHTML = `<b>${esc(pretty(p.e164))}</b> ${on === "WhatsApp" ? "on WhatsApp" : "by text"}, right?`; perr.hidden = true; }
+      goes.classList.toggle("is-wa", on === "WhatsApp");
     };
     const setOn = v => {
       on = v;
-      $("#on-label").textContent = v === "WhatsApp" ? "WhatsApp" : "Phone number";
-      $("#on-switch").textContent = v === "WhatsApp" ? "I don't use WhatsApp" : "Use WhatsApp";
+      $$(".pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.on === v));
       saveDraft(); showNumber();
     };
-    $("#on-switch").addEventListener("click", () => setOn(on === "WhatsApp" ? "Text" : "WhatsApp"));
-    ["input", "change"].forEach(ev => stepEl("details").addEventListener(ev, showNumber));
-    stepEl("details").addEventListener("click", () => setTimeout(showNumber, 0));   // after picking a country
+    $(".pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOn(b.dataset.on); });
+    ["input", "change"].forEach(ev => stepEl("number").addEventListener(ev, showNumber));
+    stepEl("number").addEventListener("click", () => setTimeout(showNumber, 0));   // after picking a country
     setOn(on);
     // Red goes away as soon as they fix it.
     [["name", "#name-err"], ["phone", "#phone-err"], ["email", "#email-err"]].forEach(([k, e]) => form[k].addEventListener("input", () => { form[k].removeAttribute("aria-invalid"); $(e).hidden = true; }));
@@ -146,26 +147,28 @@
       const p = phone.check(true);
       showNumber();
       perr.textContent = phone.problem(p); perr.hidden = !!(p && p.ok);
+      if (!(p && p.ok)) form.phone.focus();
       return p && p.ok ? p : null;
     };
+    $("#number-next").addEventListener("click", () => { if (numberOk()) next(); });
     /* ---------- Send ---------- */
     form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (current !== "details" || busy) return;
-      // Check all three and stop at the first one that isn't right.
+      if (current === "number") { if (numberOk()) next(); return; }   // Enter in the box
+      if (current !== "person" || busy) return;
       const name = form.name.value = tidyName(form.name.value), email = form.email.value.trim();
       const bad = (box, err, text) => { box.setAttribute("aria-invalid", !!text); err.textContent = text; err.hidden = !text; return text ? box : null; };
       const noName = bad(form.name, $("#name-err"), name ? "" : "Add your name.");
-      const p = numberOk();
       const noEmail = bad(form.email, $("#email-err"), emailOk(email) ? "" : "That email doesn't look right.");
-      const stop = noName || (p ? null : form.phone) || noEmail;
-      if (stop) { stop.focus(); analytics.once("s:optin_error"); return; }
+      if (noName || noEmail) { (noName || noEmail).focus(); analytics.once("s:optin_error"); return; }
+      const p = phone.check(false);
+      if (!p || !p.ok) return show("number");
       busy = true;
       lead = { name, email, phone: p.e164, phoneNational: form.phone.value.trim(), country: p.country };
       store.set("lead", lead);
       const pics = shots.filter(Boolean);
       const check = { on, picked: pics.length, sent: 0, at: Date.now() };
-      store.set("trade_check", check); store.set("booking", {});
+      store.set("trade_check", check); store.set("booking", {}); store.set("budget", {});
       // The answers go first and on their own, so a slow photo can never lose the lead.
       sendLead({ name, email, phone: lead.phone, country: lead.country, ...a, contact_on: on,
         photo_count: String(pics.length), stage: "trades_in" }, "optin");
@@ -211,10 +214,10 @@
 
     const offer = () => {
       const live = isLive(), n = left();
-      $("#pick-title").textContent = name ? `Pick a time, ${name}.` : "Pick a time.";
-      $("#pick-lead").textContent = live ? `I'm doing the next ${TC.live} live myself.` : "My team goes through my review with you.";
-      $("#left").hidden = !live || n === null || n >= TC.live;
-      $("#left").textContent = n === 1 ? "Last spot" : `${n} spots left`;
+      $("#pick-title").textContent = name ? `Book your free call, ${name}.` : "Book your free call.";
+      $("#pick-lead").textContent = live ? "I'll review your trades with you, live on the call." : "My team goes through my review with you on the call.";
+      $("#left").hidden = !live;
+      $("#left").textContent = `First ${TC.live} people only` + (n === null || n >= TC.live ? "" : n === 1 ? ". Last spot" : `. ${n} left`);
     };
     offer(); loadLive(offer);
     if (known) {
@@ -246,7 +249,8 @@
     /* ---------- After they booked (funnel.js calls this when the calendar says so) ---------- */
     window.onCallBooked = () => {
       const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null;
-      $("#pick").hidden = true; $("#done").hidden = false;
+      $("#budget").hidden = $("#pick").hidden = true; $("#done").hidden = false;
+      sendBudget();
       $("#done-title").textContent = name ? `You're booked, ${name}.` : "You're booked.";
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
       if (known) {
@@ -259,20 +263,34 @@
           open.addEventListener("click", () => analytics.once("s:wa_open", { now: true }));
         } else title.textContent = `I'll ${onWa ? "WhatsApp" : "text"} you before the call.`;
       } else $("#todo-wa").hidden = true;
-      if (!lead.email) $("#todo-money").hidden = true;
       const c = callCalendar.links({ start: b.start, end: b.end, minutes: TC.minutes, title: "Live trade review with Ace Trades", details: "The call link is in your email.", email: lead.email });
       $("#add-google").href = c.google; $("#add-outlook").href = c.outlook;
       if (c.apple) { $("#add-apple").href = c.apple; $("#add-apple").hidden = false; }
       scrollTo(0, 0); $("#done-title").focus({ preventScroll: true });
     };
+    /* ---------- Budget first, then the calendar ---------- */
+    const budget = store.get("budget") || {};
+    // Someone from a DM has no email yet: their answer waits here and goes out once the calendar tells us who they are.
+    const sendBudget = () => {
+      if (!budget.value || budget.sent || !lead.email) return;
+      sendLead({ name: lead.name || "", email: lead.email, investment: budget.value, stage: "money" }, "application");
+      budget.sent = true; store.set("budget", budget);
+    };
+    const openCalendar = focus => {
+      $("#budget").hidden = true; $("#pick").hidden = false;
+      initCalendar();
+      if (focus) { scrollTo(0, 0); $("#pick-title").focus({ preventScroll: true }); }
+    };
     $("#money").addEventListener("click", e => {
       const b = e.target.closest(".opt");
-      if (!b) return;
-      $$(".opt", $("#money")).forEach(o => o.setAttribute("aria-pressed", o === b));
-      $("#money-ok").hidden = false;
-      sendLead({ name: lead.name || "", email: lead.email, investment: b.dataset.value, stage: "money" }, "application");
+      if (!b || budget.value) return;
+      b.setAttribute("aria-pressed", "true");
+      budget.value = b.dataset.value; store.set("budget", budget);
+      sendBudget();
       analytics.once("s:money", { now: true });
+      setTimeout(() => openCalendar(true), 170);
     });
+    if (budget.value) openCalendar(); else analytics.once("q:booking:budget");
 
     // Backup: set NeetoCal's "redirect after booking" to /booking?booked=1. If it opens inside the calendar's own
     // frame it moves the whole page there. They only count as booked once.

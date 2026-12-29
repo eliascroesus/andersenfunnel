@@ -68,10 +68,10 @@ earnings claims:
 
 The main path from the Instagram bio, the Discord and the Whop. Both pages are plain on purpose, so they read like a form.
 
-1. **`/start`**: two screenshots first, then one tap per screen (market, account, size, experience), then name, WhatsApp number
-   (or text) and email on one screen. The answers are sent first, then the screenshots.
-2. **`/booking`**: the calendar, with their number and a "Change" link under it. It also works for people a
-   setter sends straight here. After booking the same page shows the next steps: WhatsApp, the money question, add to calendar.
+1. **`/start`**: two screenshots first, then one tap per screen (market, account, size, experience), then their WhatsApp number
+   (or text), then name and email. The answers are sent first, then the screenshots.
+2. **`/booking`**: the budget question first (the calendar opens once they answer), then the calendar, with their number and a "Change" link under it. It also works for people a
+   setter sends straight here. After booking the same page shows the next steps: WhatsApp and add to calendar.
 
 Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.tradeCheck` in `assets/site/funnel.js`
 (Andersen's WhatsApp number for the "Open WhatsApp" button, a short video above the calendar, the call length).

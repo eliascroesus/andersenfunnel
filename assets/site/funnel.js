@@ -765,7 +765,7 @@ if (PAGE === "discord2") {
 /* ======================================================================= */
 /* /booking: just the calendar (the link setters send in DMs)             */
 /* ======================================================================= */
-if (PAGE === "booking") initCalendar();
+// Loaded by trade-check.js, once they've answered the budget question.
 
 // GoHighLevel tells the page when the call is booked (["msgsndr-booking-complete", …]); then on to /booked.
 let bookingSent = false;

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Show me your 2 worst trades</title>
-<meta name="description" content="I'll tell you what you did wrong. Free.">
+<title>I'll break down your trades</title>
+<meta name="description" content="And show you what you can do better. Free.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico?v=bw" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=bw">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.ace-trades.com/start">
 <link rel="canonical" href="https://www.ace-trades.com/start">
-<meta property="og:title" content="Show me your 2 worst trades">
-<meta property="og:description" content="I'll tell you what you did wrong. Free.">
+<meta property="og:title" content="I'll break down your trades">
+<meta property="og:description" content="And show you what you can do better. Free.">
 <meta property="og:image" content="https://www.ace-trades.com/og-trade-check.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,8 +32,8 @@
 
   <form id="form" novalidate>
     <section class="step" data-step="photos" aria-labelledby="t-photos">
-      <h1 id="t-photos" tabindex="-1">Show me your 2 worst trades.</h1>
-      <p class="lead">I'll tell you what you did wrong. Free.</p>
+      <h1 id="t-photos" tabindex="-1">I'll break down your trades.</h1>
+      <p class="lead">And show you what you can do better. Free.</p>
       <div class="shots">
         <div class="shot" data-shot="0"></div>
         <div class="shot" data-shot="1"></div>
@@ -69,16 +69,21 @@
       <div class="opts"><button type="button" class="opt" data-key="experience" data-value="Under 6 months">Under 6 months</button><button type="button" class="opt" data-key="experience" data-value="6 to 12 months">6 to 12 months</button><button type="button" class="opt" data-key="experience" data-value="1 to 2 years">1 to 2 years</button><button type="button" class="opt" data-key="experience" data-value="Over 2 years">Over 2 years</button></div>
     </section>
 
-    <section class="step" data-step="details" hidden aria-labelledby="t-details">
-      <h2 class="q" id="t-details" tabindex="-1">Where do I send your review?</h2>
-      <label class="field"><span>Name</span><input class="input" name="name" type="text" autocomplete="name"></label>
-      <p class="err" id="name-err" role="alert" hidden></p>
-      <div class="field">
-        <p class="field__top"><span id="on-label">WhatsApp</span><button type="button" id="on-switch">I don't use WhatsApp</button></p>
-        <div class="phone"><select name="cc" aria-label="Country code"></select><input class="input" name="phone" type="tel" autocomplete="tel-national" aria-labelledby="on-label"></div>
+    <section class="step" data-step="number" hidden aria-labelledby="t-number">
+      <h2 class="q" id="t-number" tabindex="-1">Where do I send your breakdown?</h2>
+      <div class="pick" role="group" aria-label="How should I message you?">
+        <button type="button" data-on="WhatsApp" aria-pressed="true">WhatsApp</button><button type="button" data-on="Text" aria-pressed="false">I don't use WhatsApp</button>
       </div>
+      <div class="phone"><select name="cc" aria-label="Country code"></select><input class="input" name="phone" type="tel" autocomplete="tel-national" aria-label="Phone number"></div>
       <p class="err" id="phone-err" role="alert" hidden></p>
       <p class="goes" id="goes" hidden></p>
+      <button type="button" class="btn" id="number-next">Next</button>
+    </section>
+
+    <section class="step" data-step="person" hidden aria-labelledby="t-person">
+      <h2 class="q" id="t-person" tabindex="-1">Who's sending them?</h2>
+      <label class="field"><span>Name</span><input class="input" name="name" type="text" autocomplete="name"></label>
+      <p class="err" id="name-err" role="alert" hidden></p>
       <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" inputmode="email"></label>
       <p class="err" id="email-err" role="alert" hidden></p>
       <button type="submit" class="btn" id="send">Send to Andersen</button>
