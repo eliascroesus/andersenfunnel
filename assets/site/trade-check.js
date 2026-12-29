@@ -168,7 +168,7 @@
       store.set("lead", lead);
       const pics = shots.filter(Boolean);
       const check = { on, picked: pics.length, sent: 0, at: Date.now() };
-      store.set("trade_check", check); store.set("booking", {}); store.set("budget", {});
+      store.set("trade_check", check); store.set("booking", {});
       // The answers go first and on their own, so a slow photo can never lose the lead.
       sendLead({ name, email, phone: lead.phone, country: lead.country, ...a, contact_on: on,
         photo_count: String(pics.length), stage: "trades_in" }, "optin");
@@ -249,7 +249,7 @@
     /* ---------- After they booked (funnel.js calls this when the calendar says so) ---------- */
     window.onCallBooked = () => {
       const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null;
-      $("#budget").hidden = $("#pick").hidden = true; $("#done").hidden = false;
+      $("#pick").hidden = true; $("#done").hidden = false;
       sendBudget();
       $("#done-title").textContent = name ? `You're booked, ${name}.` : "You're booked.";
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
@@ -268,29 +268,17 @@
       if (c.apple) { $("#add-apple").href = c.apple; $("#add-apple").hidden = false; }
       scrollTo(0, 0); $("#done-title").focus({ preventScroll: true });
     };
-    /* ---------- Budget first, then the calendar ---------- */
-    const budget = store.get("budget") || {};
-    // Someone from a DM has no email yet: their answer waits here and goes out once the calendar tells us who they are.
+    /* ---------- Budget ----------
+       Asked by NeetoCal itself: a required question on the form between picking a time and "Book now" (NeetoCal → the
+       scheduling link → Settings → Questions). If its "booked" message holds the answer, it goes to the sheet too. */
     const sendBudget = () => {
-      if (!budget.value || budget.sent || !lead.email) return;
-      sendLead({ name: lead.name || "", email: lead.email, investment: budget.value, stage: "money" }, "application");
-      budget.sent = true; store.set("budget", budget);
-    };
-    const openCalendar = focus => {
-      $("#budget").hidden = true; $("#pick").hidden = false;
-      initCalendar();
-      if (focus) { scrollTo(0, 0); $("#pick-title").focus({ preventScroll: true }); }
-    };
-    $("#money").addEventListener("click", e => {
-      const b = e.target.closest(".opt");
-      if (!b || budget.value) return;
-      b.setAttribute("aria-pressed", "true");
-      budget.value = b.dataset.value; store.set("budget", budget);
-      sendBudget();
+      const { budget } = store.get("booking") || {};
+      if (!budget || !lead.email) return;
+      sendLead({ name: lead.name || "", email: lead.email, investment: budget, stage: "money" }, "application");
       analytics.once("s:money", { now: true });
-      setTimeout(() => openCalendar(true), 170);
-    });
-    if (budget.value) openCalendar(); else analytics.once("q:booking:budget");
+    };
+
+    if (!qs.has("booked")) initCalendar();
 
     // Backup: set NeetoCal's "redirect after booking" to /booking?booked=1. If it opens inside the calendar's own
     // frame it moves the whole page there. They only count as booked once.

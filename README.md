@@ -70,7 +70,7 @@ The main path from the Instagram bio, the Discord and the Whop. Both pages are p
 
 1. **`/start`**: one screenshot first, then one tap per screen (market, account, size, experience), then their WhatsApp number
    (or text), then name and email. The answers are sent first, then the screenshot.
-2. **`/booking`**: the budget question first (the calendar opens once they answer), then the calendar, with their number and a "Change" link under it. It also works for people a
+2. **`/booking`**: the calendar, with their number and a "Change" link under it. It also works for people a
    setter sends straight here. After booking the same page shows the next steps: WhatsApp and add to calendar.
 
 Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.tradeCheck` in `assets/site/funnel.js`
@@ -85,6 +85,8 @@ Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.trad
   (new trades, money answers, booked calls).
 - **GoHighLevel:** tags `ace-trades-in` and `ace-booked` start the WhatsApp and text workflows. Stages, if they exist in 1:1 Mentorship:
   `Form in` and `Call booked`.
+- **NeetoCal, budget:** a required single-choice question on the scheduling link (Settings → Questions), asked after they pick a time. The answers
+  must match `CONFIG.tradeCheck.budgets`.
 - **NeetoCal:** as a backup, set the meeting's redirect after booking to `https://www.ace-trades.com/booking?booked=1`.
 
 ## Hosting

@@ -16,6 +16,8 @@ const CONFIG = {
     whatsapp: "",   // Andersen's WhatsApp number with country code, e.g. "+15125550123". Empty = no "Open WhatsApp" button.
     video: "",      // short Vimeo video above the calendar, like the ones below. Empty = no video.
     minutes: 30,    // how long the call is
+    // The answers to the budget question in NeetoCal, word for word.
+    budgets: ["Under $500", "$500 to $1,000", "$1,000 to $3,000", "$3,000 or more"],
     live: 20,       // Andersen takes this many calls himself ("the next 20 live"). 0 = turn that off.
   },
   videos: {
@@ -765,7 +767,7 @@ if (PAGE === "discord2") {
 /* ======================================================================= */
 /* /booking: just the calendar (the link setters send in DMs)             */
 /* ======================================================================= */
-// Loaded by trade-check.js, once they've answered the budget question.
+// Loaded by trade-check.js.
 
 // GoHighLevel tells the page when the call is booked (["msgsndr-booking-complete", …]); then on to /booked.
 let bookingSent = false;
@@ -789,7 +791,8 @@ addEventListener("message", e => {
   const callTime = (window.callCalendar && callCalendar.fromMessage(e.data)) || {};
   if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "", call_time: callTime.start || "" }, "booked");
   // The call time, if the calendar's message has it, for "Add it to your calendar" on /booked.
-  store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, ...callTime });
+  const budget = CONFIG.tradeCheck.budgets.find(v => text.includes(v)) || "";   // /booking: their answer to NeetoCal's budget question
+  store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, budget, ...callTime });
   if (PAGE === "booking" && window.onCallBooked) return setTimeout(window.onCallBooked, 1200);   // /booking shows its own next steps
   setTimeout(() => go("booked"), 1500);
 });
