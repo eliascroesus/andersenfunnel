@@ -24,10 +24,12 @@ h1:focus, h2:focus { outline: none; }
 .card + .card, .card ~ section, form > .card { margin-top: 12px; }
 .card--top { position: relative; overflow: hidden; padding-top: 26px; }
 .card--top::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--blue); }
-.prog { display: flex; align-items: center; gap: 12px; margin-top: 12px; min-height: 40px; }
-.track { flex: 1; height: 12px; border-radius: 99px; background: #cddcf7; }
-.track i { display: block; height: 100%; width: 0; min-width: 12px; border-radius: inherit; background: var(--good); transition: width .55s cubic-bezier(.3, 1.35, .5, 1); }
-.col { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 14px 12px 28px; }
+/* On the form: the blue edge that Google Forms puts on the question you're at */
+.step.card { position: relative; overflow: hidden; padding-left: 26px; }
+.step.card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--blue); }
+.bar { position: fixed; inset: 0 0 auto; height: 5px; background: #cddcf7; z-index: 5; }
+.bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .35s ease; }
+.col { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 12px 28px; }
 .col--wide, .col--wide + .foot { max-width: 720px; }
 .who { display: flex; align-items: center; gap: 12px; }
 .who img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
@@ -36,27 +38,22 @@ h1:focus, h2:focus { outline: none; }
 .who .check { width: 19px; height: 19px; flex: none; }
 .who span { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 15px; color: var(--soft); }
 .who span svg { width: 15px; height: 15px; }
-.back { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; color: #3a5180; font-size: 19px; line-height: 1; cursor: pointer; }
+body[data-page="start"] .who { margin: 0 8px 18px; }
+.back { border: 0; background: none; color: #46587d; font-size: 15px; padding: 10px 10px 10px 0; margin: -10px 8px 4px; cursor: pointer; }
 
 h1 { font-size: clamp(27px, 7.4vw, 36px); line-height: 1.14; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .lead { margin-top: 10px; font-size: 18px; color: #353a43; text-wrap: balance; }
 .q { font-size: clamp(22px, 5.9vw, 27px); line-height: 1.22; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 .help { margin-top: 10px; color: var(--soft); text-wrap: pretty; }
 
-.opts { display: grid; gap: 4px; margin: 14px -8px -6px; }
-.opt { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 12px; text-align: left; font-weight: 500; font-size: 17.5px; background: none; border: 0; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, transform .15s ease, opacity .2s ease; }
-.opt::before { content: ""; flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #8a94a6; background: radial-gradient(circle, var(--good) 0 6px, transparent 6.5px) center / 0 0 no-repeat; transition: border-color .15s ease, background-size .22s cubic-bezier(.3, 1.9, .5, 1); }
-@media (hover: hover) { .opt:hover { background: #f1f6ff; } }
-.opt[aria-pressed="true"] { background: #e8f8ef; }
-.opt[aria-pressed="true"]::before { border-color: var(--good); background-size: 100% 100%; }
-.opt:active { transform: scale(.975); }
-.opts.picked .opt:not([aria-pressed="true"]) { opacity: .4; }
+.opts { display: grid; gap: 10px; margin-top: 18px; }
+.opt { min-height: 58px; padding: 14px 18px; text-align: left; font-weight: 500; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .opt:hover { border-color: var(--blue); } }
+.opt[aria-pressed="true"], .opt:active { background: var(--blue); border-color: var(--blue); color: #fff; }
 
-.btn { display: block; width: 100%; min-height: 58px; padding: 16px 20px; margin-top: 20px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 600; font-size: 18px; box-shadow: 0 4px 0 #1450b8; transition: transform .08s ease, box-shadow .08s ease; text-align: center; text-decoration: none; cursor: pointer; }
-.btn:active { transform: translateY(4px); box-shadow: 0 0 0 #1450b8; }
+.btn { display: block; width: 100%; min-height: 58px; padding: 16px 20px; margin-top: 20px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 600; font-size: 18px; text-align: center; text-decoration: none; cursor: pointer; }
 .btn:disabled { background: #e6e8ec; color: #6d737d; cursor: default; }
-.btn--wa { background: var(--wa); box-shadow: 0 4px 0 #0b5229; }
-.btn--wa:active { box-shadow: 0 0 0 #0b5229; }
+.btn--wa { background: var(--wa); }
 .link { display: block; width: 100%; min-height: 48px; margin: 6px 0 -10px; border: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .field { display: block; margin-top: 18px; }
 .field span { display: block; font-size: 15px; font-weight: 500; margin-bottom: 7px; }
@@ -67,10 +64,6 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .input[aria-invalid="true"] { border-color: var(--bad); }
 .err { margin-top: 10px; color: var(--bad); font-size: 15.5px; font-weight: 500; }
 .fine { margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--soft); }
-
-/* Their own screenshot, small, while it's being sent */
-.thumbs { display: flex; gap: 10px; margin-bottom: 20px; }
-.thumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 
 /* The screenshot */
 .shots { margin-top: 20px; }
@@ -92,8 +85,6 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .goes b { white-space: nowrap; font-weight: 600; }
 .goes.is-wa { background: var(--wa-fill); color: #0d4f2a; }
 
-.load { height: 8px; margin-top: 24px; border-radius: 99px; background: var(--fill); overflow: hidden; }
-.load i { display: block; height: 100%; width: 8%; border-radius: inherit; background: var(--blue); transition: width .5s ease; }
 
 /* Booking page */
 .tick { width: 52px; height: 52px; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -107,7 +98,6 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 #pick .who .check { width: 16px; height: 16px; }
 #pick .who span { margin-top: 0; font-size: 13.5px; }
 #pick h1 { margin-top: 12px; font-size: clamp(22px, 5.9vw, 28px); }
-#sent .tick { display: block; width: 84px; height: 84px; margin: 4px 0 14px; }
 .say { margin-top: 6px; font-size: 16px; line-height: 1.42; color: #353a43; text-wrap: pretty; }
 .spots { margin-top: 10px; }
 .spots p { font-size: 15px; font-weight: 600; }
@@ -138,17 +128,15 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
 @media (min-width: 700px) { .col { padding-top: 40px; } .card { padding: 28px; } .card--top { padding-top: 32px; } }
 @media (prefers-reduced-motion: no-preference) {
-  .step.in { animation: in .28s cubic-bezier(.2, .9, .3, 1.2); }
-  .track i.pop { animation: flash .5s ease-out; }
+  .step.in { animation: in .22s ease-out; }
   .cal__wait { animation: wait 1.2s ease-in-out infinite; }
   .tick { animation: pop .5s cubic-bezier(.3, 1.8, .5, 1) both; }
   .tick path { animation: draw .35s .3s ease-out both; }
   .shot img { animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
   .shot .plus { animation: nudge 2.2s ease-in-out infinite; }
   .dots i.yours { animation: glow 1.5s ease-in-out infinite; }
-  @keyframes in { from { opacity: 0; transform: translateX(26px); } }
+  @keyframes in { from { opacity: 0; transform: translateX(14px); } }
   @keyframes pop { 0% { transform: scale(.55); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
-  @keyframes flash { 30% { box-shadow: 0 0 0 6px rgba(24, 169, 87, .28); } }
   @keyframes wait { 50% { opacity: .5; } }
   @keyframes draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
   @keyframes nudge { 50% { transform: scale(1.1); } }
