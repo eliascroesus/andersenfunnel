@@ -8,16 +8,19 @@
  *   - Booking a call       → stamps "Call Booked At" on their row.
  *   - Source Link          → the /go/… tracked link (or app/site) they came from, as on /admin.
  *   - GoHighLevel (optional) → the same lead also goes to GoHighLevel; see further down this file.
- *     Leads already in the sheet are sent with the sheet's "GoHighLevel" menu → "Push old leads to GoHighLevel".
- *   - /start (send two trades) → the answers in their own columns and the two screenshots in a Google Drive folder
- *                            ("Andersen - Trade screenshots"), with links in the "Trade Photos" column.
- *   - Telegram (optional)  → booked calls are posted to a Telegram group; see the bottom of this file.
+ *     Leads already in the sheet are sent with the sheet's "Funnel" menu → "Push old leads to GoHighLevel".
+ *   - /start (send a trade)  → the answers in their own columns and the screenshot in a Google Drive folder
+ *                            ("Andersen - Trade screenshots"), with a link in the "Trade Photos" column.
+ *   - Telegram             → two groups: people who booked a call, and people who sent a trade but didn't book.
+ *                            Each message has their screenshot and answers, so Andersen can record a video.
+ *
+ * Connecting Telegram and GoHighLevel: in the Google Sheet, menu "Funnel" (next to Help). Steps are in README.md.
  *
  * Setup (once):
  *   1. Make a new Google Sheet named "Henry Andersen - Master Lead Sheet" (its own sheet, NOT Jean's).
  *   2. Extensions → Apps Script. Delete what's there, paste this whole file, save.
- *   3. Pick "setup" in the function dropdown and click Run. Allow access when asked.
- *      This writes the column headers into row 1.
+ *   3. Pick "setup" in the function dropdown and click Run. Allow access when asked. This writes the column headers
+ *      into row 1, makes the screenshot folder and starts the check for people who didn't book (every 5 minutes).
  *   4. Deploy → New deployment → type "Web app".
  *      Execute as: Me. Who has access: Anyone. Click Deploy.
  *   5. Copy the Web app URL (ends in /exec) and paste it into leadSheetUrl in CONFIG in
@@ -73,20 +76,30 @@ const COLUMNS = [
   ['Photos Picked', 'photo_count'],     // how many screenshots they chose
   ['Trade Photos', 'photos'],           // links to the ones that arrived
   ['Call Time', 'call_time'],
+  ['Telegram', '@telegram'],            // which group they were posted in, and when
 ];
 const HEADERS = COLUMNS.map(([header]) => header);
 const EMAIL_COL = COLUMNS.findIndex(([, field]) => field === 'email');
+// This script's own address (the same one as leadSheetUrl in assets/site/funnel.js).
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwQXZi2FH5IEF41qGQJGkpAZJhIVEMLORR_sCQhwtqkPRKpj_t7-nOhhLW43xXb4Ls/exec';
 
 function setup() {
   ensureHeaders_(getSheet_());
-  console.log('Screenshots go here (share this folder with Andersen and the closers): ' + photoFolder_().getUrl());
+  startSweep_();
+  console.log('Done. Screenshots go here (share this folder with Andersen and the closers): ' + photoFolder_().getUrl());
+}
+
+// Runs checkNotBooked every 5 minutes. Safe to run again: there's only ever one.
+function startSweep_() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'checkNotBooked').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('checkNotBooked').timeBased().everyMinutes(5).create();
 }
 
 function doPost(e) {
   const params = (e && e.parameter) || {};
-  // GoHighLevel's (free) Webhook action posts here when a call is booked; see Telegram at the bottom.
-  if (params.source === 'ghl-booked') return json_(telegramBooking_(e, params));
-  // The two screenshots from /start.
+  // GoHighLevel's Webhook action posts here when a call is booked.
+  if (params.source === 'ghl-booked') return json_(ghlBooked_(e, params));
+  // The screenshot from /start.
   if (params.source === 'photos') return json_(savePhotos_(e));
   const type = params.type || 'optin';
   let result;
@@ -111,14 +124,13 @@ function doPost(e) {
     console.error('GoHighLevel: ' + err);
     if (result.row) markSent_(result.row, '');
   }
-  // /start and its booking page also go to Telegram (new trades to the team, booked calls to Andersen).
-  if (result.ok && params.version === TRADE_CHECK) {
-    try { tradeCheckAlert_(type, params, result.row); } catch (err) { console.error('Telegram: ' + err); }
+  if (result.ok && type === 'booked') {   // Telegram; if this fails, the 5-minute check tries again
+    try { alertBooked_(result.row); } catch (err) { console.error('Telegram: ' + err); }
   }
   return json_(result);
 }
 
-/* ---------- The two screenshots from /start ----------
+/* ---------- The screenshot from /start ----------
  * The page sends { email, photos: [{ type, data }] } right after the answers. They're only saved for somebody
  * whose answers came in during the last hour, at most 2 each time, so nobody can fill up the Drive.
  * The folder stays private: share it with Andersen and the closers in Google Drive.
@@ -148,13 +160,12 @@ function savePhotos_(e) {
   const name = String(sheet.getRange(rowNum, col_('name')).getValue()).replace(/[^\p{L}\p{N} .-]/gu, '').trim() || 'Lead';
   const day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const files = photos.map((p, i) => photoFolder_().createFile(
-    Utilities.newBlob(Utilities.base64Decode(p.data), p.type, name + ' - ' + day + ' - trade ' + (i + 1) + '.' + p.type.split('/')[1].replace('jpeg', 'jpg'))));
+    Utilities.newBlob(Utilities.base64Decode(p.data), p.type, name + ' - ' + day + ' - trade' + (photos.length > 1 ? ' ' + (i + 1) : '') + '.' + p.type.split('/')[1].replace('jpeg', 'jpg'))));
   const links = files.map(f => f.getUrl()).join('\n');
   cell.setValue(links);
   try {   // the links on the contact in GoHighLevel, if it has a "Trade Photos" field
     syncToGhl_('application', { email: body.email, photos: links });
   } catch (err) { console.error('GoHighLevel: ' + err); }
-  try { telegramPhotos_(files, '🖼 ' + name + "'s trades", 'TELEGRAM_TEAM_CHAT_ID'); } catch (err) { console.error('Telegram: ' + err); }
   return { ok: true, saved: files.length };
 }
 
@@ -235,7 +246,7 @@ function ensureHeaders_(sheet) {
   sheet.setFrozenRows(1);
   const dataRows = Math.max(sheet.getMaxRows() - 1, 1);
   COLUMNS.forEach(([, field], i) => {
-    if (field[0] === '@') sheet.getRange(2, i + 1, dataRows, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
+    if (field[0] === '@' && field !== '@telegram') sheet.getRange(2, i + 1, dataRows, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
   });
 }
 
@@ -247,6 +258,17 @@ function findRowByEmail_(sheet, email) {
   const emails = sheet.getRange(2, EMAIL_COL + 1, last - 1, 1).getValues();
   for (let i = emails.length - 1; i >= 0; i--) {
     if (String(emails[i][0]).trim().toLowerCase() === wanted) return i + 2;
+  }
+  return 0;
+}
+
+// The same by phone number (its last 9 digits), for somebody who booked with another email than on the form.
+function findRowByPhone_(sheet, phone) {
+  const wanted = String(phone || '').replace(/\D/g, '').slice(-9), last = sheet.getLastRow();
+  if (wanted.length < 9 || last < 2) return 0;
+  const phones = sheet.getRange(2, col_('phone'), last - 1, 1).getValues();
+  for (let i = phones.length - 1; i >= 0; i--) {
+    if (String(phones[i][0]).replace(/\D/g, '').slice(-9) === wanted) return i + 2;
   }
   return 0;
 }
@@ -265,11 +287,11 @@ function json_(obj) {
 /* ---------- GoHighLevel (optional) ----------
  * Every lead also goes to GoHighLevel through its API, which is free (the Inbound Webhook trigger is a
  * paid premium trigger). It stays off until both Script properties are set
- * (Project Settings, the gear icon → Script properties):
+ * (menu Funnel → Connect GoHighLevel asks for them, or Project Settings, the gear icon → Script properties):
  *   GHL_TOKEN        the sub-account's Private Integration token
  *   GHL_LOCATION_ID  the sub-account's Location ID
- * Then pick "checkGhl" in the function dropdown and Run it (or the sheet's GoHighLevel menu → Check the
- * connection): it shows what it found and what's missing.
+ * Then pick "checkGhl" in the function dropdown and Run it (or the sheet's menu Funnel → Check
+ * GoHighLevel): it shows what it found and what's missing.
  *
  * On every event it creates or updates the contact (GHL matches by email/phone, so it's always the same
  * contact): name, email, phone, country, and any contact custom field whose name matches a sheet column
@@ -280,6 +302,7 @@ function json_(obj) {
  *   - Waitlist contact info → the Discord pipeline too (name, email, phone given), even if they stop there.
  *   - Finished waitlist    → Waitlist in Discord, plus a note with all their answers.
  *   - Application          → Applied (or Not Qualified) in Discord, plus a note with all their answers.
+ *   - Sent a trade on /start → 1:1 Mentorship / Form in. No call half an hour later: the tag ace-not-booked too.
  *   - Booked a call        → the same opportunity moves over to the 1:1 Mentorship pipeline.
  * Opportunities only move forward: 1:1 Mentorship counts as further along than Discord, and inside a
  * pipeline a stage further right counts as further along. So when a setter has moved someone along by
@@ -297,10 +320,13 @@ const GHL_STEPS = {
   applied:          { pipeline: 'Discord',        stage: 'Applied',       tag: 'ace-applied' },
   not_qualified:    { pipeline: 'Discord',        stage: 'Not Qualified', tag: 'ace-not-qualified' },
   trades_in:        { pipeline: '1:1 Mentorship', stage: 'Form in',       tag: 'ace-trades-in' },   // /start
+  not_booked:       { pipeline: '1:1 Mentorship', stage: 'Form in',       tag: 'ace-not-booked' },  // /start, but no call after NOT_BOOKED_AFTER
   booked:           { pipeline: '1:1 Mentorship', stage: 'Call booked',   tag: 'ace-booked' },
 };
 // The application answers that go into the note on the contact, in this order.
 const GHL_NOTE_FIELDS = ['market', 'trading_on', 'account_size', 'blown', 'killed_by', 'note', 'contact_on', 'photo_count', 'situation', 'experience', 'motivation', 'goal', 'reason', 'obstacles', 'ready', 'investment', 'instagram'];
+// Contact fields that Connect GoHighLevel adds when they're missing. Same names as the sheet columns.
+const GHL_FIELDS = ['Market', 'Trading On', 'Account Size', 'Experience', 'Investment', 'Contact On', 'Trade Photos', 'Call Time'];
 // Sheet fields that go into GHL's own contact fields rather than custom fields.
 const GHL_STANDARD = ['name', 'email', 'phone', 'country'];
 
@@ -327,7 +353,7 @@ function ghlNote_(ghl, contactId, params, step) {
     .filter(([col, value]) => col && value)
     .map(([col, value]) => col[0] + ': ' + value);
   if (!lines.length) return;
-  const head = { trades_in: '🩻 Sent their trades', applied: '✅ Application', not_qualified: '❌ Application (not qualified)', waitlist: '📝 Waiting list application' }[step]
+  const head = { trades_in: '🩻 Sent a trade', applied: '✅ Application', not_qualified: '❌ Application (not qualified)', waitlist: '📝 Waiting list application' }[step]
     + (params.version ? ' · ' + params.version + ({ V1: ' /apply', V2: ' /apply-2', Waitlist: ' /waitlist' }[params.version] || '') : '');
   try {
     ghl_(ghl, 'post', '/contacts/' + contactId + '/notes', { body: head + '\n\n' + lines.join('\n') });
@@ -557,7 +583,7 @@ function norm_(text) {
 /* ---------- Leads already in the sheet → GoHighLevel ----------
  * Once GoHighLevel is set up, every new lead goes there as it comes in and gets a time in "Sent To GHL".
  * Leads from before that (and any whose send failed) have that column empty. They're only sent when you
- * choose to, from the sheet's menu: GoHighLevel → "Push old leads to GoHighLevel". Each one goes to the
+ * choose to, from the sheet's menu: Funnel → "Push old leads to GoHighLevel". Each one goes to the
  * furthest step it reached, with the tags of every step on the way (like a new lead), plus GHL_IMPORT_TAG
  * first, so a workflow can leave imported leads out ("Contact Tag" filter: doesn't have ace-imported).
  * Safe to run again: rows with a time in "Sent To GHL" are skipped. "Preview" only counts, it sends nothing.
@@ -567,15 +593,68 @@ const GHL_IMPORT_TAG = 'ace-imported';
 const DISQUALIFY = ['Under $500', "I want to, but don't have the resources to fund my goals"];
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('GoHighLevel')
-    .addItem('Check the connection', 'checkGhlMenu')
+  SpreadsheetApp.getUi().createMenu('Funnel')
+    .addItem('1. Connect Telegram', 'connectTelegram')
+    .addItem('2. Connect GoHighLevel', 'connectGhl')
+    .addSeparator()
+    .addItem('Send a test to both Telegram groups', 'testTelegram')
+    .addItem('Check GoHighLevel', 'checkGhlMenu')
+    .addSeparator()
     .addItem('Preview old leads (sends nothing)', 'previewOldLeads')
     .addItem('Push old leads to GoHighLevel', 'pushOldLeads')
     .addToUi();
 }
 
+function say_(title, text) {
+  const ui = SpreadsheetApp.getUi();
+  ui.alert(title, text, ui.ButtonSet.OK);
+}
+
+// Asks for a setting in a box and keeps it with the script (not in the sheet). Returns '' if they cancel.
+function ask_(prop, title, text) {
+  const props = PropertiesService.getScriptProperties(), have = String(props.getProperty(prop) || '').trim();
+  if (have) return have;
+  const ui = SpreadsheetApp.getUi(), answer = ui.prompt(title, text, ui.ButtonSet.OK_CANCEL);
+  const value = answer.getSelectedButton() === ui.Button.OK ? answer.getResponseText().trim() : '';
+  if (value) props.setProperty(prop, value);
+  return value;
+}
+
 function checkGhlMenu() {
-  SpreadsheetApp.getUi().alert('GoHighLevel', ghlReport_().join('\n'), SpreadsheetApp.getUi().ButtonSet.OK);
+  say_('GoHighLevel', ghlReport_().join('\n'));
+}
+
+// Menu → Connect GoHighLevel: asks for the token and Location ID once, adds the contact fields that are missing,
+// and shows the link for the "Customer Booked Appointment" workflow.
+function connectGhl() {
+  const props = PropertiesService.getScriptProperties();
+  if (!ask_('GHL_TOKEN', 'GoHighLevel, 1 of 2', 'Paste the Private Integration token (it starts with "pit-"):')) return;
+  if (!ask_('GHL_LOCATION_ID', 'GoHighLevel, 2 of 2', 'Paste the Location ID (Settings → Business Profile):')) return;
+  const ghl = ghlConfig_(), setup = ghlSetup_(ghl, true);
+  if (setup.errors.length && setup.errors.every(e => /→ 40[0134] /.test(e)) && !Object.keys(setup.fields).length) {
+    ['GHL_TOKEN', 'GHL_LOCATION_ID'].forEach(p => props.deleteProperty(p));
+    return say_('GoHighLevel', "That token or Location ID didn't work. Open this again and paste both once more.\n\n" + setup.errors[0]);
+  }
+  const added = [], failed = [];
+  GHL_FIELDS.filter(name => !setup.fields[norm_(name)]).forEach(name => {
+    try {
+      ghl_(ghl, 'post', '/locations/' + encodeURIComponent(ghl.locationId) + '/customFields', { name: name, dataType: 'TEXT', model: 'contact' });
+      added.push(name);
+    } catch (err) { failed.push(name); console.error('GoHighLevel field ' + name + ': ' + err); }
+  });
+  say_('GoHighLevel', [
+    'Connected.' + (added.length ? ' Added these contact fields: ' + added.join(', ') + '.' : ''),
+    failed.length ? '\nCouldn\'t add: ' + failed.join(', ') + '. Add them yourself under Settings → Custom Fields (type: single line), or give the token the scope "Edit Custom Fields".' : '',
+    '\nLast step, in GoHighLevel: Automation → new workflow.\nTrigger: Customer Booked Appointment (your calendar).\nAction: Webhook, method POST, with this link:\n\n' + bookedWebhook_(),
+    '\n' + ghlReport_().filter(line => /^Pipeline .*NOT FOUND|^Problem|^  (trades_in|booked) .*(no "|NOT FOUND)/.test(line)).join('\n'),
+  ].filter(Boolean).join('\n'));
+}
+
+// The link GoHighLevel posts bookings to. The key in it stops anybody else from posting.
+function bookedWebhook_() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('WEBHOOK_KEY')) props.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));
+  return WEB_APP_URL + '?source=ghl-booked&key=' + props.getProperty('WEBHOOK_KEY');
 }
 
 // The rows not sent yet, each with its answers by form field and the funnel steps it reached.
@@ -611,7 +690,7 @@ function leadSteps_(lead) {
 }
 
 function stepCounts_(leads) {
-  const names = { trades_in: 'sent their trades', optin: 'opted in only', waitlist_started: "started the waiting list but didn't finish",
+  const names = { trades_in: 'sent a trade', optin: 'opted in only', waitlist_started: "started the waiting list but didn't finish",
     waitlist: 'finished the waiting list', applied: 'applied', not_qualified: 'not qualified', booked: 'booked a call', '': 'contact only' };
   const counts = {};
   leads.forEach(l => { const last = l.steps[l.steps.length - 1] || ''; counts[last] = (counts[last] || 0) + 1; });
@@ -685,53 +764,81 @@ function markSent_(rowNum, value) {
   getSheet_().getRange(rowNum, COLUMNS.findIndex(([, f]) => f === '@ghl') + 1).setValue(value);
 }
 
-/* ---------- Telegram (optional) ----------
- * Posts every booked call to a Telegram group, for free: GoHighLevel's plain "Webhook" workflow action (not the
- * premium "Custom webhook") sends the booking here, and this script sends the message with the lead's answers
- * from the sheet. Off until these Script properties are set (Project Settings → Script properties):
- *   TELEGRAM_TOKEN      the bot's token from @BotFather
- *   TELEGRAM_CHAT_ID    the group's chat id (starts with -100…)
- *   WEBHOOK_KEY         any long random text; it must also be in the webhook URL, so nobody else can post
- *   TELEGRAM_TIMEZONE   (optional) time zone the call time is shown in, e.g. America/New_York
- * Then run "checkTelegram" once: a test message should land in the group.
- * GHL workflow: trigger "Customer Booked Appointment" → action "Webhook", method POST, URL:
- *   <this Web app URL>?source=ghl-booked&key=<WEBHOOK_KEY>
+/* ---------- A call booked in GoHighLevel → the sheet ----------
+ * GoHighLevel workflow: trigger "Customer Booked Appointment" → action "Webhook" (POST) to the link that the menu
+ * Funnel → Connect GoHighLevel shows. The website reports bookings too; whichever comes first counts, the other one
+ * only fills in what was missing (often the budget, which GoHighLevel knows from the calendar's form).
  */
-function telegramBooking_(e, params) {
-  const props = PropertiesService.getScriptProperties();
-  const key = String(props.getProperty('WEBHOOK_KEY') || '');
-  if (!key || params.key !== key) return { ok: false, error: 'wrong key' };
-  let data = {};
-  try { data = JSON.parse((e.postData && e.postData.contents) || '{}'); } catch (err) {}
-  const contact = data.contact || {};
-  const email = String(data.email || contact.email || '').trim();
-  const name = String(data.full_name || data.contact_name || [data.first_name, data.last_name].filter(Boolean).join(' ')
-    || contact.name || '').trim();
-  const phone = String(data.phone || contact.phone || '').trim();
+// The answers to the budget question on the calendar's form. Same as CONFIG.tradeCheck.budgets on the site.
+const BUDGETS = ['Under $500', '$500 to $1,000', '$1,000 to $3,000', '$3,000 or more'];
 
-  // Their answers, from their row in the sheet (matched by email).
-  const sheet = getSheet_(), rowNum = findRowByEmail_(sheet, email);
-  const row = rowNum ? sheet.getRange(rowNum, 1, 1, COLUMNS.length).getValues()[0] : [];
-  const answer = header => { const i = HEADERS.indexOf(header); return i >= 0 && row[i] !== '' && row[i] != null ? String(row[i]) : ''; };
-  const lines = [
-    '📅 NEW CALL BOOKED',
-    '',
-    '👤 ' + (name || answer('Full Name') || '(no name)'),
-    '🕒 ' + bookingTimeText_(data),
-    '📱 ' + (phone || answer('Phone') || '-'),
-    '📧 ' + (email || '-'),
-  ];
-  [['💰 Investment', 'Investment'], ['🎯 Goal', 'Main Goal'], ['🎯 Goal', 'Biggest Goal'], ['📍 Situation', 'Situation'],
-   ['🧱 Experience', 'Experience'], ['⚠️ Problem', 'Main Problem'], ['⚠️ Obstacles', 'Obstacles'],
-   ['📸 Instagram', 'Instagram'], ['🧪 Page', 'Version'], ['📣 Source', 'UTM Source']]
-    .forEach(([label, header]) => { const v = answer(header); if (v) lines.push(label + ': ' + v); });
+function ghlBooked_(e, params) {
+  const key = String(PropertiesService.getScriptProperties().getProperty('WEBHOOK_KEY') || '');
+  if (!key || params.key !== key) return { ok: false, error: 'wrong key' };
+  const raw = (e.postData && e.postData.contents) || '{}';
+  let data = {};
+  try { data = JSON.parse(raw); } catch (err) {}
+  const contact = data.contact || {};
+  const got = {
+    email: String(data.email || contact.email || '').trim(),
+    name: String(data.full_name || data.contact_name || [data.first_name, data.last_name].filter(Boolean).join(' ') || contact.name || '').trim(),
+    phone: String(data.phone || contact.phone || '').trim(),
+    call_time: bookingTimeText_(data),
+    investment: budgetIn_(data),
+  };
+  if (!got.email && !got.phone) return { ok: false, error: 'no email or phone' };
+  if (got.call_time === '(time not sent)') got.call_time = '';
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let rowNum = 0, first = false;
   try {
-    telegram_(lines.join('\n'));
-    return { ok: true };
-  } catch (err) {
-    console.error('Telegram: ' + err);
-    return { ok: false, error: String(err) };
+    const sheet = getSheet_();
+    ensureHeaders_(sheet);
+    rowNum = findRowByEmail_(sheet, got.email) || findRowByPhone_(sheet, got.phone);
+    if (!rowNum) {   // booked without ever filling in the form, e.g. from a setter's link
+      sheet.appendRow(COLUMNS.map(([, field]) => (field === '@created' ? new Date() : field === 'version' ? 'DM Booking' : field[0] === '@' ? '' : clean_(got[field]))));
+      rowNum = sheet.getLastRow();
+    }
+    const booked = sheet.getRange(rowNum, col_('@booked'));
+    first = !booked.getValue();
+    if (first) booked.setValue(new Date());
+    ['call_time', 'investment', 'phone'].forEach(field => {
+      const cell = sheet.getRange(rowNum, col_(field));
+      if (got[field] && !String(cell.getValue()).trim()) {
+        cell.setValue(clean_(got[field]));
+        if (field === 'investment') got.newBudget = true;
+      }
+    });
+  } finally {
+    lock.releaseLock();
   }
+  try {   // the tag and the stage, in case the website didn't get to report it
+    if (first) {
+      const lead = rowLead_(getSheet_().getRange(rowNum, 1, 1, COLUMNS.length).getValues()[0], rowNum);
+      if (lead['@ghl'] ? syncToGhl_('booked', lead) : syncRow_(rowNum)) markSent_(rowNum, new Date());
+    }
+  } catch (err) { console.error('GoHighLevel: ' + err); }
+  let posted = false;
+  try { posted = alertBooked_(rowNum); } catch (err) { console.error('Telegram: ' + err); }
+  if (!posted && got.newBudget && /^Booked/.test(String(getSheet_().getRange(rowNum, col_('@telegram')).getValue()))) {
+    // They were already in the group, without their budget.
+    try { telegram_('💰 ' + (got.name || got.email) + "'s budget: " + got.investment); } catch (err) { console.error('Telegram: ' + err); }
+  }
+  return { ok: true, row: rowNum };
+}
+
+// The answer to the budget question, wherever it is in GoHighLevel's data. The field can have any name, except that of
+// another column here: "Account Size" can be "Under $500" too.
+function budgetIn_(data) {
+  let found = '';
+  const other = HEADERS.map(norm_).filter(h => h !== 'investment');
+  (function walk(o, depth) {
+    if (found || o == null || depth > 6) return;
+    if (typeof o === 'object') return Object.keys(o).filter(k => other.indexOf(norm_(k.replace(/_/g, ' '))) < 0).forEach(k => walk(o[k], depth + 1));
+    if (BUDGETS.indexOf(String(o).trim()) >= 0) found = String(o).trim();
+  })(data, 0);
+  return found;
 }
 
 // The call's time. Best: the workflow's Webhook action sends it as Custom data "start_time" =
@@ -754,67 +861,176 @@ function bookingTimeText_(data) {
   return text.replace('T', ' ').slice(0, 16) + (cal.selectedTimezone ? ' (' + cal.selectedTimezone + ')' : '');
 }
 
-/* /start and /booking → Telegram. Two groups:
- *   TELEGRAM_CHAT_ID       Andersen's list: every booked call, with the two screenshots, so he knows what to record.
- *   TELEGRAM_TEAM_CHAT_ID  the sales team: everybody who sends trades, and what they could invest. Without it, those
- *                          messages aren't sent.
+/* ---------- Telegram ----------
+ * Two groups, both with the person's screenshot and answers so Andersen can record a video on their trade:
+ *   TELEGRAM_CHAT_ID             they booked a call. Posted right away.
+ *   TELEGRAM_NOT_BOOKED_CHAT_ID  they sent the form on /start but have no call NOT_BOOKED_AFTER minutes later.
+ *                                If they book after that, they show up in the first group as well.
+ * The menu Funnel → Connect Telegram asks for the bot's token and finds the groups by their names: the one with "not"
+ * or "didn't" in its name is the second one, the one with "booked" the first.
+ * TELEGRAM_TIMEZONE (optional Script property): the time zone call times are shown in, e.g. America/New_York.
+ * The sheet's "Telegram" column says where somebody was posted, so nobody is ever posted twice in the same group.
  */
-function tradeCheckAlert_(type, params, rowNum) {
-  const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('TELEGRAM_TOKEN')) return;
-  const row = getSheet_().getRange(rowNum, 1, 1, COLUMNS.length).getValues()[0];
-  const v = field => String(row[col_(field) - 1] == null ? '' : row[col_(field) - 1]).replace(/^'/, '').trim();
-  const about = [
-    '📱 ' + v('phone') + (v('contact_on') ? ' (' + v('contact_on') + ')' : ''),
-    '📈 ' + [v('market'), v('trading_on'), v('account_size')].filter(Boolean).join(', '),
-    '⏳ Trading: ' + (v('experience') || '-'),
-  ].concat(v('note') ? ['💬 "' + v('note') + '"'] : []);
-  if (type === 'optin') return telegramTeam_(['🩻 NEW TRADES FROM ' + v('name')].concat(about, Number(v('photo_count')) ? [] : ['⚠️ No screenshots yet, ask for them']).join('\n'));
-  if (type === 'application') return params.investment ? telegramTeam_('💰 ' + v('name') + ' could invest: ' + params.investment) : null;
-  if (type !== 'booked') return;
-  const start = params.call_time ? new Date(params.call_time) : null;
-  const tz = props.getProperty('TELEGRAM_TIMEZONE') || Session.getScriptTimeZone();
-  const when = start && !isNaN(start) ? Utilities.formatDate(start, tz, "EEE MMM d, h:mm a '(" + tz + ")'") : 'see the calendar';
-  const files = v('photos').split('\n').map(u => (u.match(/[-\w]{25,}/) || [])[0]).filter(Boolean)
-    .map(id => { try { return DriveApp.getFileById(id); } catch (err) { return null; } }).filter(Boolean);
-  const n = liveBooked_();
-  telegram_([n <= LIVE_CALLS ? '🔴 LIVE CALL WITH YOU (' + n + ' of ' + LIVE_CALLS + '): ' + v('name') : '🎥 RECORD THIS ONE: ' + v('name'), '🕒 Call: ' + when].concat(about, files.length ? [] : ['⚠️ No screenshots yet, the team is asking for them']).join('\n'));
-  telegramPhotos_(files, v('name'), 'TELEGRAM_CHAT_ID');
-  telegramTeam_('📅 CALL BOOKED: ' + v('name') + '\n🕒 ' + when);
+const NOT_BOOKED_AFTER = 30;   // minutes
+
+// Posts them in the "booked" group. Returns false when they were already there (or it couldn't be sent).
+function alertBooked_(rowNum) {
+  return alertOnce_(rowNum, 'Booked', 'TELEGRAM_CHAT_ID');
 }
 
-function telegramTeam_(text) {
-  if (PropertiesService.getScriptProperties().getProperty('TELEGRAM_TEAM_CHAT_ID')) telegram_(text, 'TELEGRAM_TEAM_CHAT_ID');
-}
-
-// Sends Drive pictures into a group, one message each.
-function telegramPhotos_(files, caption, chatProp) {
-  const props = PropertiesService.getScriptProperties();
-  const token = String(props.getProperty('TELEGRAM_TOKEN') || '').trim(), chatId = String(props.getProperty(chatProp) || '').trim();
-  if (!token || !chatId) return;
-  files.forEach((f, i) => {
-    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendPhoto', {
-      method: 'post', muteHttpExceptions: true,
-      payload: { chat_id: chatId, caption: caption + ' (' + (i + 1) + ' of ' + files.length + ')', photo: f.getBlob() },
-    });
-    if (res.getResponseCode() >= 300) console.error('Telegram photo: ' + res.getContentText().slice(0, 300));
+// Every 5 minutes (see setup): people who sent a trade and didn't book. Also tries bookings again whose message failed.
+function checkNotBooked() {
+  const sheet = getSheet_(), last = sheet.getLastRow();
+  if (last < 2) return;
+  const from = Math.max(2, last - 299), now = Date.now();
+  sheet.getRange(from, 1, last - from + 1, COLUMNS.length).getValues().forEach((cells, i) => {
+    const lead = rowLead_(cells, from + i), at = lead['@created'], booked = lead['@booked'];
+    const age = d => (d instanceof Date ? (now - d.getTime()) / 6e4 : Infinity);   // in minutes
+    if (booked) {
+      if (age(booked) > 2 && age(booked) < 24 * 60 && !/^Booked/.test(lead['@telegram'])) alertBooked_(lead.row);
+      return;
+    }
+    if (lead.version !== TRADE_CHECK || lead['@telegram'] || age(at) < NOT_BOOKED_AFTER || age(at) > 24 * 60) return;
+    // Somebody who filled it in twice counts once, by their latest row.
+    if (findRowByEmail_(sheet, lead.email) !== lead.row) return;
+    if (!alertOnce_(lead.row, 'Not booked', 'TELEGRAM_NOT_BOOKED_CHAT_ID')) return;
+    try {   // the tag ace-not-booked, to start a follow-up workflow
+      syncToGhl_('application', { email: lead.email, name: lead.name, phone: lead.phone, timezone: lead.timezone, stage: 'not_booked' });
+    } catch (err) { console.error('GoHighLevel: ' + err); }
   });
+}
+
+// Marks the row first and under a lock, so two reports of the same booking can't both post it.
+function alertOnce_(rowNum, kind, chatProp) {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('TELEGRAM_TOKEN') || !props.getProperty(chatProp)) return false;
+  const sheet = getSheet_(), cell = sheet.getRange(rowNum, col_('@telegram'));
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let before = '';
+  try {
+    before = String(cell.getValue());
+    if (before.indexOf(kind) === 0) return false;
+    // Booked while this was running: then they belong in the other group.
+    if (kind === 'Not booked' && sheet.getRange(rowNum, col_('@booked')).getValue()) return false;
+    cell.setValue(kind + ', ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d HH:mm'));
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  try {
+    const lead = rowLead_(sheet.getRange(rowNum, 1, 1, COLUMNS.length).getValues()[0], rowNum);
+    postLead_(lead, kind, chatProp, before);
+    return true;
+  } catch (err) {
+    console.error('Telegram: ' + err);
+    cell.setValue(before);   // so the 5-minute check tries again
+    return false;
+  }
+}
+
+// One message: the screenshot with everything about them under it. Without a screenshot, just the text.
+function postLead_(lead, kind, chatProp, before) {
+  const files = String(lead.photos).split('\n').map(u => (u.match(/[-\w]{25,}/) || [])[0]).filter(Boolean)
+    .map(id => { try { return DriveApp.getFileById(id); } catch (err) { return null; } }).filter(Boolean);
+  const text = leadText_(lead, kind, files.length > 0, before);
+  if (!files.length) return telegram_(text, chatProp);
+  try {
+    telegramPhoto_(files[0], text, chatProp);
+  } catch (err) {   // e.g. a picture Telegram won't take: the text still has to arrive, with the link
+    console.error('Telegram photo: ' + err);
+    return telegram_(text + '\n🖼 ' + files[0].getUrl(), chatProp);
+  }
+  files.slice(1).forEach(f => { try { telegramPhoto_(f, lead.name, chatProp); } catch (err) { console.error('Telegram photo: ' + err); } });
+}
+
+function leadText_(lead, kind, hasPhoto, before) {
+  const digits = e164_(lead.phone, lead.timezone).replace(/\D/g, ''), booked = kind === 'Booked', n = booked && lead.version === TRADE_CHECK ? liveBooked_() : 0;
+  const lines = [
+    (hasPhoto ? '🎥 RECORD A VIDEO: ' : '📸 NO SCREENSHOT YET: ') + (lead.name || lead.email),
+    booked ? '📅 Call: ' + (callTime_(lead.call_time) || 'see the calendar') + (n && n <= LIVE_CALLS ? ' (live spot ' + n + ' of ' + LIVE_CALLS + ')' : '') : '❌ No call booked',
+  ];
+  if (booked && /^Not booked/.test(before)) lines.push('↩️ Was in the other group first');
+  lines.push('');
+  [['📈', [lead.market, lead.trading_on, lead.account_size].filter(Boolean).join(', ')], ['⏳ Trading for', lead.experience], ['💰 Budget', lead.investment],
+   ['🎯 Goal', lead.motivation || lead.goal], ['📍 Situation', lead.situation], ['⚠️ Problem', lead.reason || lead.obstacles], ['📷 Instagram', lead.instagram]]
+    .forEach(([label, value]) => { if (value) lines.push(label + (label.length > 2 ? ': ' : ' ') + String(value).slice(0, 120)); });
+  if (digits) lines.push('', (hasPhoto ? '👉 Send it here: ' : '👉 Ask for it: ') + (lead.contact_on === 'Text' ? 'text +' + digits + ' (no WhatsApp)' : 'https://wa.me/' + digits));
+  return lines.join('\n').slice(0, 1000);   // Telegram allows 1,024 under a picture
+}
+
+// The website sends the time as 2027-01-06T16:00:00.000Z; from GoHighLevel it's already readable.
+function callTime_(value) {
+  if (!/^\d{4}-\d{2}-\d{2}T.*Z$/.test(value instanceof Date ? value.toISOString() : String(value))) return String(value || '');
+  const tz = PropertiesService.getScriptProperties().getProperty('TELEGRAM_TIMEZONE') || Session.getScriptTimeZone();
+  return Utilities.formatDate(new Date(value), tz, "EEE MMM d, h:mm a '(" + tz + ")'");
 }
 
 function telegram_(text, chatProp) {
-  const props = PropertiesService.getScriptProperties();
-  const token = String(props.getProperty('TELEGRAM_TOKEN') || '').trim();
-  const chatId = String(props.getProperty(chatProp || 'TELEGRAM_CHAT_ID') || '').trim();
-  if (!token || !chatId) throw new Error('Add TELEGRAM_TOKEN and TELEGRAM_CHAT_ID under Script properties');
-  const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ chat_id: chatId, text: text, disable_web_page_preview: true }),
-  });
-  if (res.getResponseCode() >= 300) throw new Error(res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+  return telegramCall_('sendMessage', chatProp || 'TELEGRAM_CHAT_ID', { text: text, disable_web_page_preview: true });
 }
 
-// Run this from the editor after adding the Script properties: sends a test message to the group.
-function checkTelegram() {
-  telegram_('✅ The funnel is connected to this group. New booked calls will show up here.');
-  console.log('Sent. Check the Telegram group.');
+function telegramPhoto_(file, caption, chatProp) {
+  return telegramCall_('sendPhoto', chatProp, { caption: caption, photo: file.getBlob() });
+}
+
+function telegramCall_(method, chatProp, body) {
+  const props = PropertiesService.getScriptProperties();
+  const token = String(props.getProperty('TELEGRAM_TOKEN') || '').trim();
+  for (let i = 0; i < 2; i++) {
+    const chatId = String(props.getProperty(chatProp) || '').trim();
+    if (!token || !chatId) throw new Error('Telegram isn\'t connected: menu Funnel → Connect Telegram');
+    const payload = Object.assign({ chat_id: chatId }, body);
+    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/' + method, body.photo
+      ? { method: 'post', muteHttpExceptions: true, payload: payload }
+      : { method: 'post', muteHttpExceptions: true, contentType: 'application/json', payload: JSON.stringify(payload) });
+    if (res.getResponseCode() < 300) return;
+    const text = res.getContentText();
+    // Telegram gives a group a new id when it grows into a "supergroup": keep the new one and send again.
+    const moved = (text.match(/"migrate_to_chat_id":\s*(-?\d+)/) || [])[1];
+    if (!moved || i) throw new Error(res.getResponseCode() + ' ' + text.slice(0, 300));
+    props.setProperty(chatProp, moved);
+  }
+}
+
+// Menu → Connect Telegram. Before this: make the bot with @BotFather, make the two groups and add the bot to both.
+function connectTelegram() {
+  const props = PropertiesService.getScriptProperties();
+  const token = ask_('TELEGRAM_TOKEN', 'Telegram', 'Paste the token you got from @BotFather:');
+  if (!token) return;
+  const get = method => JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/' + method, { muteHttpExceptions: true }).getContentText() || '{}');
+  const me = get('getMe');
+  if (!me.ok) {
+    props.deleteProperty('TELEGRAM_TOKEN');
+    return say_('Telegram', "That token didn't work. Copy it again from @BotFather and open this menu once more.");
+  }
+  // Being added to a group is something every bot hears about, and Telegram keeps it for 24 hours.
+  const groups = {};
+  (get('getUpdates').result || []).forEach(u => {
+    const m = u.my_chat_member || u.message || {}, chat = m.chat;
+    if (!chat || !/group/.test(chat.type)) return;
+    const status = u.my_chat_member && u.my_chat_member.new_chat_member && u.my_chat_member.new_chat_member.status;
+    if (status === 'left' || status === 'kicked' || m.migrate_to_chat_id) delete groups[chat.id];
+    else groups[chat.id] = m.new_chat_title || chat.title || '';
+  });
+  Object.keys(groups).forEach(id => {
+    if (/\b(not|no|didn.?t)\b/i.test(groups[id])) props.setProperty('TELEGRAM_NOT_BOOKED_CHAT_ID', id);
+    else if (/book/i.test(groups[id])) props.setProperty('TELEGRAM_CHAT_ID', id);
+  });
+  const missing = [['TELEGRAM_CHAT_ID', '"Ace - Booked"'], ['TELEGRAM_NOT_BOOKED_CHAT_ID', '"Ace - Not booked"']].filter(([p]) => !props.getProperty(p)).map(([, name]) => name);
+  if (missing.length) {
+    return say_('Telegram', 'The bot works, but it can\'t see the group ' + missing.join(' and ') + ' yet.\n\nCheck the name of the group, remove @' + me.result.username
+      + ' from it, add it again, and open this menu once more.');
+  }
+  startSweep_();
+  testTelegram();
+}
+
+function testTelegram() {
+  const lead = { name: 'Test Person', phone: '+15125550123', contact_on: 'WhatsApp', market: 'Futures', trading_on: 'A prop firm eval', account_size: '$50K', experience: '1 to 2 years', call_time: 'Tomorrow, 5:00 PM' };
+  const problems = [];
+  [['Booked', 'TELEGRAM_CHAT_ID'], ['Not booked', 'TELEGRAM_NOT_BOOKED_CHAT_ID']].forEach(([kind, chatProp]) => {
+    try { telegram_('✅ TEST. This is what a new one looks like (the screenshot comes with it):\n\n' + leadText_(lead, kind, true, ''), chatProp); } catch (err) { problems.push(kind + ': ' + err); }
+  });
+  say_('Telegram', problems.length ? 'Something went wrong:\n' + problems.join('\n') : 'Connected. There\'s a test message in both groups now.');
 }

@@ -807,10 +807,10 @@ addEventListener("message", e => {
   }
   // The sheet matches people by email, so without one there's nothing to fill in (GoHighLevel has the booking anyway).
   const callTime = (window.callCalendar && callCalendar.fromMessage(e.data)) || {};
-  if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "", call_time: callTime.start || "" }, "booked");
-  // The call time, if the calendar's message has it, for "Add it to your calendar" on /booked.
   const budget = CONFIG.tradeCheck.budgets.find(v => text.includes(v)) || "";   // /booking: their answer to the calendar's budget question
-  store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, budget, ...callTime });
+  if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "", call_time: callTime.start || "", ...(budget && { investment: budget }) }, "booked");
+  // The call time, if the calendar's message has it, for "Add it to your calendar" on /booked.
+  store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, ...callTime });
   if (PAGE === "booking" && window.onCallBooked) return setTimeout(window.onCallBooked, 1200);   // /booking shows its own next steps
   setTimeout(() => go("booked"), 1500);
 });
