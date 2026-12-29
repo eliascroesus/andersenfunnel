@@ -250,7 +250,6 @@
     window.onCallBooked = () => {
       const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null;
       $("#pick").hidden = true; $("#done").hidden = false;
-      sendBudget();
       $("#done-title").textContent = name ? `You're booked, ${name}.` : "You're booked.";
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
       if (known) {
@@ -268,16 +267,8 @@
       if (c.apple) { $("#add-apple").href = c.apple; $("#add-apple").hidden = false; }
       scrollTo(0, 0); $("#done-title").focus({ preventScroll: true });
     };
-    /* ---------- Budget ----------
-       Asked by the calendar itself: a required question on the GoHighLevel form that comes after picking a time and
-       before booking it. If the calendar's "booked" message holds the answer, it goes to the sheet too. */
-    const sendBudget = () => {
-      const { budget } = store.get("booking") || {};
-      if (!budget || !lead.email) return;
-      sendLead({ name: lead.name || "", email: lead.email, investment: budget, stage: "money" }, "application");
-      analytics.once("s:money", { now: true });
-    };
-
+    // Their budget is a required question on the calendar's own form (GoHighLevel), after picking a time. It gets to the
+    // sheet with the booking: from the calendar's message here, or from GoHighLevel's webhook.
     if (!qs.has("booked")) initCalendar();
 
     // Backup: set NeetoCal's "redirect after booking" to /booking?booked=1. If it opens inside the calendar's own

@@ -76,15 +76,13 @@ The main path from the Instagram bio, the Discord and the Whop. Both pages are p
 Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.tradeCheck` in `assets/site/funnel.js`
 (Andersen's WhatsApp number for the "Open WhatsApp" button, a short video above the calendar, the call length).
 
-- **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup` and allow Google Drive, then deploy a new version.
-  **Do this before anyone uses `/start`**, or the screenshots aren't saved. `setup` prints the link to the private Drive folder.
-- **"The next 20 live":** Andersen takes the first 20 calls himself, so he has to be the host of the GoHighLevel calendar for those. The number left comes
-  from the sheet and the offer switches itself off at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script. Delete test bookings
-  from the sheet, they count too.
-- **Telegram:** `TELEGRAM_CHAT_ID` is Andersen's group (every booked call with its screenshots), `TELEGRAM_TEAM_CHAT_ID` the sales team's
-  (new trades, money answers, booked calls).
-- **GoHighLevel:** tags `ace-trades-in` and `ace-booked` start the WhatsApp and text workflows. Stages, if they exist in 1:1 Mentorship:
-  `Form in` and `Call booked`.
+- **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup`, allow what it asks for, then deploy a new version (Deploy → Manage
+  deployments → pencil → New version). **Until this is done the screenshots aren't saved.** `setup` prints the link to the private Drive folder.
+- **"The next 20 live":** Andersen takes the first 20 calls himself, so he has to be the host of the GoHighLevel calendar for those. The number
+  left comes from the sheet and the offer switches itself off at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script.
+  Delete test bookings from the sheet, they count too.
+- **GoHighLevel tags:** `ace-trades-in` (form sent), `ace-not-booked` (no call 30 minutes later) and `ace-booked`, to start the WhatsApp and text
+  workflows. Stages in 1:1 Mentorship: "Form in" and "Call booked".
 - **Budget question:** a required field on the GoHighLevel form attached to the calendar (Calendar Settings → Edit → Forms & Payment), so it comes
   after picking a time and before booking. The answers must match `CONFIG.tradeCheck.budgets`.
 - **Backup:** if the calendar's "booked" message ever stops arriving, set the meeting's redirect after booking to `https://www.ace-trades.com/booking?booked=1`.
@@ -138,7 +136,7 @@ are at the top of `lead-capture.gs`. The Web app URL is `leadSheetUrl` in `CONFI
 The same Apps Script sends every lead to Andersen's GoHighLevel sub-account through its API, the same way as the
 Ricky funnel (free, unlike the premium Inbound Webhook trigger). It's off until the script has two Script
 properties, `GHL_TOKEN` (a sub-account Private Integration token) and `GHL_LOCATION_ID`; run `checkGhl` in the
-script editor, or use the sheet's **GoHighLevel → Check the connection**, to see what it found.
+script editor, or use the sheet's **Funnel → Check GoHighLevel**, to see what it found.
 
 - Every event creates or updates the contact (name, email, phone, country) and fills any contact custom
   field whose name matches a sheet column header, e.g. "Instagram", "Investment", "Main Goal".
@@ -167,8 +165,8 @@ New leads go to GoHighLevel as they come in, and their row gets a time in **Sent
 GoHighLevel was set up stay empty there and are only sent when you choose to, from the menu the script adds to
 the sheet (reload the sheet once after pasting the script):
 
-- **GoHighLevel → Preview old leads (sends nothing)** counts them by funnel step.
-- **GoHighLevel → Push old leads to GoHighLevel** asks to confirm, then sends each one to the furthest step it
+- **Funnel → Preview old leads (sends nothing)** counts them by funnel step.
+- **Funnel → Push old leads to GoHighLevel** asks to confirm, then sends each one to the furthest step it
   reached, with the tags of every step on the way and the answers note. They also get `ace-imported` first, so a
   workflow can leave them out (filter "Contact Tag doesn't have jean-imported"). It's safe to run again: sent rows are skipped.
 
@@ -195,9 +193,25 @@ sends. The call title, text and fallback length are `CONFIG.call` in `funnel.js`
 
 ### Telegram alerts
 
-Booked calls can be posted to a Telegram group with the lead's answers: add `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`
-and `WEBHOOK_KEY` as Script properties, run `checkTelegram`, then add a GoHighLevel workflow "Customer Booked
-Appointment" → **Webhook** (POST) to `<Web app URL>?source=ghl-booked&key=<WEBHOOK_KEY>`. Details are at the bottom of `lead-capture.gs`.
+Two groups, both with the person's screenshot, answers and a WhatsApp link, so Andersen can record a video on their trade:
+
+| Group | Who | When |
+|---|---|---|
+| Ace - Booked | Everybody who books a call | Right away |
+| Ace - Not booked | Sent the form on `/start`, no call | After 30 minutes (`NOT_BOOKED_AFTER`), checked every 5 minutes |
+
+The sheet's **Telegram** column says where somebody was posted. Nobody is posted twice in the same group. Somebody who books later shows up in
+the first group too.
+
+To connect: make a bot with @BotFather, make the two groups with these names, add the bot to both, then in the sheet: menu **Funnel → 1. Connect
+Telegram** (within 24 hours of adding the bot). It asks for the token and finds the groups by their names. **Send a test** posts in both.
+
+### Bookings from GoHighLevel
+
+Menu **Funnel → 2. Connect GoHighLevel** asks for the Private Integration token (scopes: view and edit Contacts, Opportunities and Custom Fields)
+and the Location ID, adds the missing contact fields and shows a link. Put that link in a GoHighLevel workflow: trigger **Customer Booked
+Appointment**, action **Webhook** (POST). It writes the call, its time and the budget in the sheet, also when somebody closes the page right after
+booking or booked from a setter's link.
 
 ## Editing
 
