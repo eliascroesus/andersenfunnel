@@ -767,8 +767,7 @@ function tradeCheckAlert_(type, params, rowNum) {
   const about = [
     '📱 ' + v('phone') + (v('contact_on') ? ' (' + v('contact_on') + ')' : ''),
     '📈 ' + [v('market'), v('trading_on'), v('account_size')].filter(Boolean).join(', '),
-    '⏳ Trading: ' + (v('experience') || '-') + '. Blown: ' + (v('blown') || '-'),
-    '💀 Says it was: ' + (v('killed_by') || '-'),
+    '⏳ Trading: ' + (v('experience') || '-'),
   ].concat(v('note') ? ['💬 "' + v('note') + '"'] : []);
   if (type === 'optin') return telegramTeam_(['🩻 NEW TRADES FROM ' + v('name')].concat(about, Number(v('photo_count')) ? [] : ['⚠️ No screenshots yet, ask for them']).join('\n'));
   if (type === 'application') return params.investment ? telegramTeam_('💰 ' + v('name') + ' could invest: ' + params.investment) : null;
