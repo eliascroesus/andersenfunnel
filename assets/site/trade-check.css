@@ -28,8 +28,6 @@ h1:focus, h2:focus { outline: none; }
 .who img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
 .who p { line-height: 1.25; }
 .who b { display: block; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
-.who span { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--soft); font-size: 15px; }
-.who svg { width: 16px; height: 16px; }
 .back { border: 0; background: none; color: var(--soft); font-size: 15px; padding: 10px 10px 10px 0; margin: -14px 0 8px; cursor: pointer; }
 
 h1 { font-size: clamp(31px, 8.4vw, 42px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
@@ -60,11 +58,12 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .input--solo { margin-top: 20px; }
 .note { margin-top: 16px; }
 .note::placeholder { color: #6a707b; }
-/* A short answer from Andersen to what they just picked */
-.say { position: relative; display: table; margin: 0 0 20px; padding: 11px 16px; border-radius: 4px 18px 18px 18px; background: var(--fill); font-weight: 500; text-wrap: pretty; }
-/* Their own two screenshots, small */
+/* Their own two screenshots, small, while they're being sent */
 .thumbs { display: flex; gap: 10px; margin-bottom: 20px; }
 .thumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+/* What a review looks like */
+.ex { margin-top: 18px; }
+.ex svg { display: block; width: 100%; height: auto; font-family: var(--font); }
 
 /* Two screenshots */
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
@@ -81,14 +80,19 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .phone { display: grid; grid-template-columns: 112px 1fr; gap: 10px; margin-top: 14px; }
 .goes { margin-top: 14px; padding: 13px 16px; border-radius: 12px; background: var(--fill); font-size: 16px; }
 .goes b { white-space: nowrap; font-weight: 600; }
-.goes.is-wa, .wa { background: var(--wa-fill); color: #0d4f2a; }
+.goes.is-wa { background: var(--wa-fill); color: #0d4f2a; }
 
 .load { height: 8px; margin-top: 24px; border-radius: 99px; background: var(--fill); overflow: hidden; }
 .load i { display: block; height: 100%; width: 8%; border-radius: inherit; background: var(--ink); transition: width .5s ease; }
 
 /* Booking page */
-.wa { margin-top: 18px; padding: 14px 16px; border-radius: 12px; font-size: 16px; text-wrap: pretty; }
-.wa.is-text { background: var(--fill); color: var(--ink); }
+.host { text-align: center; }
+.host img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
+.host > p:not([class]) { margin-top: 8px; font-weight: 600; font-size: 16px; }
+.host h1 { margin-top: 16px; }
+.host .lead { max-width: 24em; margin-inline: auto; margin-top: 12px; }
+.left { display: inline-block; margin-top: 14px; padding: 6px 14px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wa { margin-top: 14px; text-align: center; font-size: 15.5px; color: var(--soft); text-wrap: pretty; }
 .wa b { font-weight: 600; white-space: nowrap; }
 .wa button { border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; margin: -6px 0; }
 .fix { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: end; }
@@ -110,7 +114,7 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .todo p { margin-top: 6px; color: #353a43; }
 .todo .btn { margin-top: 16px; }
 .opts--two { grid-template-columns: 1fr 1fr; }
-.opts--two .opt { padding: 12px 14px; text-align: center; font-size: 16px; }
+.opts--two .opt { padding: 12px 10px; text-align: center; font-size: 16px; }
 .todo .ok { color: var(--wa); font-weight: 600; }
 .cals { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); font-size: 16px; }
 .cals a { display: inline-block; padding: 10px 0; margin-left: 14px; color: var(--ink); font-weight: 500; text-underline-offset: 3px; }

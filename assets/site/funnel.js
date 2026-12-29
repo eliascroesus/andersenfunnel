@@ -16,6 +16,7 @@ const CONFIG = {
     whatsapp: "",   // Andersen's WhatsApp number with country code, e.g. "+15125550123". Empty = no "Open WhatsApp" button.
     video: "",      // short Vimeo video above the calendar, like the ones below. Empty = no video.
     minutes: 30,    // how long the call is
+    live: 20,       // Andersen takes this many calls himself ("the next 20 live"). 0 = turn that off.
   },
   videos: {
     vsl: "https://player.vimeo.com/video/1250675607",

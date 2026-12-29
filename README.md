@@ -78,6 +78,9 @@ Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.trad
 
 - **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup` and allow Google Drive, then deploy a new version.
   **Do this before anyone uses `/start`**, or the screenshots aren't saved. `setup` prints the link to the private Drive folder.
+- **"The next 20 live":** Andersen takes the first 20 calls himself, so NeetoCal has to use his calendar for those. The number left comes
+  from the sheet and the offer switches itself off at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script. Delete test bookings
+  from the sheet, they count too.
 - **Telegram:** `TELEGRAM_CHAT_ID` is Andersen's group (every booked call with its screenshots), `TELEGRAM_TEAM_CHAT_ID` the sales team's
   (new trades, money answers, booked calls).
 - **GoHighLevel:** tags `ace-trades-in` and `ace-booked` start the WhatsApp and text workflows. Stages, if they exist in 1:1 Mentorship:

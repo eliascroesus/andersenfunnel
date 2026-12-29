@@ -203,8 +203,20 @@ function saveToSheet_(type, params) {
 }
 
 // Open the Web app URL in a browser to check the deployment is live.
-function doGet() {
+function doGet(e) {
+  // How many people from /start have booked, for "the next 20 live".
+  if (e && e.parameter && e.parameter.live) return json_({ booked: liveBooked_() });
   return ContentService.createTextOutput('Lead capture is running.');
+}
+
+const LIVE_CALLS = 20;   // Andersen takes this many calls himself (same number as CONFIG.tradeCheck.live on the site)
+
+function liveBooked_() {
+  const sheet = getSheet_(), n = sheet.getLastRow() - 1;
+  if (n < 1) return 0;
+  const booked = COLUMNS.findIndex(([, f]) => f === '@booked'), version = COLUMNS.findIndex(([, f]) => f === 'version'), email = COLUMNS.findIndex(([, f]) => f === 'email');
+  return new Set(sheet.getRange(2, 1, n, COLUMNS.length).getValues()
+    .filter(r => r[booked] && r[version] === TRADE_CHECK).map(r => String(r[email]).toLowerCase())).size;
 }
 
 function getSheet_() {
@@ -766,7 +778,8 @@ function tradeCheckAlert_(type, params, rowNum) {
   const when = start && !isNaN(start) ? Utilities.formatDate(start, tz, "EEE MMM d, h:mm a '(" + tz + ")'") : 'see the calendar';
   const files = v('photos').split('\n').map(u => (u.match(/[-\w]{25,}/) || [])[0]).filter(Boolean)
     .map(id => { try { return DriveApp.getFileById(id); } catch (err) { return null; } }).filter(Boolean);
-  telegram_(['🎥 RECORD THIS ONE: ' + v('name'), '🕒 Call: ' + when].concat(about, files.length ? [] : ['⚠️ No screenshots yet, the team is asking for them']).join('\n'));
+  const n = liveBooked_();
+  telegram_([n <= LIVE_CALLS ? '🔴 LIVE CALL WITH YOU (' + n + ' of ' + LIVE_CALLS + '): ' + v('name') : '🎥 RECORD THIS ONE: ' + v('name'), '🕒 Call: ' + when].concat(about, files.length ? [] : ['⚠️ No screenshots yet, the team is asking for them']).join('\n'));
   telegramPhotos_(files, v('name'), 'TELEGRAM_CHAT_ID');
   telegramTeam_('📅 CALL BOOKED: ' + v('name') + '\n🕒 ' + when);
 }

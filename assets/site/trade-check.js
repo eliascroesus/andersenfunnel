@@ -6,20 +6,31 @@
   const pretty = p => { const x = p && LPN.parse(p, "US"); return x ? x.formatInternational() : p || ""; };
   const later = ms => new Promise(r => setTimeout(r, ms));
 
+  /* ---------- "The next 20 live" ----------
+     Andersen takes the first CONFIG.tradeCheck.live calls himself. The lead sheet knows how many have booked, so the
+     number is always the real one and the offer takes itself down when they're gone. Until the sheet has answered
+     (or if it can't), the pages say "the next 20" without a number. */
+  const left = () => { const n = store.get("live_booked"); return typeof n === "number" ? Math.max(0, TC.live - n) : null; };
+  const isLive = () => !!TC.live && left() !== 0;
+  const loadLive = async then => {
+    if (!TC.live) return;
+    try {
+      const out = await (await fetch(CONFIG.leadSheetUrl + "?live=1")).json();
+      if (typeof out.booked === "number") { store.set("live_booked", out.booked); then(); }
+    } catch {}
+  };
+
   /* ===================================================================== */
   /* /start                                                                */
   /* ===================================================================== */
   if (PAGE === "start") {
+    const hook = () => { const n = left(); $("#hook").textContent = !isLive() ? "Free." : `Free. I'm doing the next ${TC.live} live.` + (n !== null && n < TC.live ? ` ${n} left.` : ""); };
+    hook(); loadLive(hook);
     const form = $("#form"), bar = $("#bar"), back = $("#back"), file = $("#file");
     const saved = store.get("trade_check_draft") || {};
     const a = saved.a || {};            // the answers so far (kept, so a reload doesn't lose them; screenshots aren't)
     let on = saved.on || "WhatsApp", current = "market", locked = false, busy = false;
     const shots = [null, null];         // { blob, url }
-    // What Andersen says back to an answer, on the next screen. Short, and only things that are true for him.
-    const SAY = {
-      blown: { "None yet": "Good. Let's keep it that way.", "3 to 5": "I blew my life savings. I get it.", "6 or more": "I blew my life savings. I get it." },
-      killed_by: { "I tried to win a loss back": "That was me too.", "I sized up": "Show me where.", "I forced trades near the target": "So close. That one hurts.", "The prop firm rules": "Let's see which one.", "No idea": "That's what I'm here for." },
-    };
     const stepEl = s => $(`[data-step="${s}"]`, form);
 
     // Which questions this person gets. Nobody is asked the size of an account they no longer have.
@@ -37,12 +48,12 @@
       bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : (i / list.length) * 100) + "%";
       back.hidden = s === "market" || s === "sending";
       if (s === "killed_by") $("#t-killed_by").textContent = a.blown === "None yet" ? "What do you keep getting wrong?" : "What killed the last one?";
-      $$("[data-say]", stepEl(s)).forEach(el => { const t = (SAY[el.dataset.say] || {})[a[el.dataset.say]] || ""; el.textContent = t; el.hidden = !t; });
-      if (s === "number") $("#t-number").textContent = `Where should I send your review, ${first(form.name.value)}?`;
+      if (s === "number") numberTitle();
       // The phone's own back button goes to the question before, not off the page.
       if (push) { history.pushState({ step: s }, ""); scrollTo(0, 0); $("h1, h2", stepEl(s))?.focus({ preventScroll: true }); }
       analytics.once("q:start:" + s);
     };
+    const numberTitle = () => { $("#t-number").textContent = `What's your ${on === "WhatsApp" ? "WhatsApp" : "number"}${first(form.name.value) ? ", " + first(form.name.value) : ""}?`; };
     const next = () => { const l = order(); show(l[l.indexOf(current) + 1]); };
     history.replaceState({ step: "market" }, "");
     addEventListener("popstate", e => { if (current !== "sending" && !busy) show((e.state && e.state.step) || "market", false); });
@@ -85,10 +96,7 @@
         const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
         const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .86));
         if (!blob) throw new Error("no blob");
-        const t = document.createElement("canvas"), side = Math.min(img.naturalWidth, img.naturalHeight);
-        t.width = t.height = 160;
-        t.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 160, 160);
-        return { blob, url: URL.createObjectURL(blob), thumb: t.toDataURL("image/jpeg", .75) };
+        return { blob, url: URL.createObjectURL(blob) };
       } finally { URL.revokeObjectURL(url); }
     };
     $(".shots").addEventListener("click", e => {
@@ -131,7 +139,7 @@
     const setOn = v => {
       on = v;
       $$(".pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.on === v));
-      saveDraft(); showNumber();
+      saveDraft(); showNumber(); numberTitle();
     };
     $(".pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOn(b.dataset.on); });
     ["input", "change"].forEach(ev => stepEl("number").addEventListener(ev, showNumber));
@@ -170,7 +178,7 @@
       lead = { name, email, phone: p.e164, phoneNational: form.phone.value.trim(), country: p.country };
       store.set("lead", lead);
       const pics = shots.filter(Boolean);
-      const check = { on, picked: pics.length, sent: 0, killed: a.killed_by || "", at: Date.now() };
+      const check = { on, picked: pics.length, sent: 0, at: Date.now() };
       store.set("trade_check", check); store.set("booking", {});
       // The answers go first and on their own, so a slow photo can never lose the lead.
       sendLead({ name, email, phone: lead.phone, country: lead.country, ...a, contact_on: on, note: form.note.value.trim(),
@@ -182,8 +190,6 @@
         const load = $("#load");
         [18, 38, 56, 70, 80, 87].forEach((w, i) => setTimeout(() => { load.style.width = w + "%"; }, 250 + i * 900));
         if (await uploadShots(pics, email)) check.sent = pics.length;
-        // Small copies for the next page, so they see their own trades there. Only in this browser tab.
-        try { if (check.sent) sessionStorage.setItem("acetrades_thumbs", JSON.stringify(pics.map(x => x.thumb))); } catch {}
         load.style.width = "100%";
         store.set("trade_check", check);
         await later(250);
@@ -217,29 +223,20 @@
     const name = first(lead.name), wa = $("#wa"), fix = $("#fix");
     const onWa = !!check && check.on === "WhatsApp";
 
-    // What Andersen looks at first, from their own answer. He sees the same answer in the "Record this one" message.
-    const LOOK = {
-      "I tried to win a loss back": "I'll look at what you do after a loss.",
-      "I sized up": "I'll look at your size first.",
-      "I forced trades near the target": "I'll look at what you do near the target.",
-      "The prop firm rules": "I'll check them against the prop firm rules.",
-      "No idea": "I'll find what you're missing before the call.",
-      "": "I go through your trades before the call.",
+    const offer = () => {
+      const live = isLive(), n = left();
+      $("#pick-title").textContent = live ? (name ? `${name}, I'll review your trades live.` : "I'll review your trades live.") : (name ? `${name}, let's go through your trades.` : "Let's go through your trades.");
+      $("#pick-lead").textContent = live ? `I'm hopping on with the next ${TC.live} people myself. Pick a time.` : "Pick a time. I review them before the call.";
+      $("#qa-who").textContent = live ? "Me. We go through your trades together." : "My team. They go through my review with you.";
+      $("#left").hidden = !live || n === null || n >= TC.live;
+      $("#left").textContent = n === 1 ? "Last spot" : `${n} spots left`;
     };
+    offer(); loadLive(offer);
     if (known) {
-      const got = check.sent > 0;
-      $("#pick-title").textContent = got ? `Got them, ${name}. When are you free to talk?` : `Hey ${name}, when are you free to talk?`;
-      $("#pick-lead").textContent = LOOK[check.killed] || LOOK[""];
-      let thumbs = [];
-      try { thumbs = JSON.parse(sessionStorage.getItem("acetrades_thumbs") || "[]"); } catch {}
-      if (got && thumbs.length) {
-        $("#thumbs").append(...thumbs.filter(t => /^data:image\/jpeg;base64,/.test(t)).map(t => Object.assign(new Image(), { src: t, alt: "Your trade" })));
-        $("#thumbs").hidden = false;
-      }
       const paintWa = () => {
-        const missing = got ? "" : check.picked ? " Your screenshots didn't come through, send them there." : " Send your 2 trades there.";
-        wa.innerHTML = `Your review goes to <b>${esc(pretty(lead.phone))}</b> ${onWa ? "on WhatsApp" : "by text"}.${missing} <button type="button">Change</button>`;
-        wa.classList.toggle("is-text", !onWa); wa.hidden = false;
+        const missing = check.sent > 0 ? "" : check.picked ? "Your screenshots didn't come through, send them there. " : "Send your 2 trades there. ";
+        wa.innerHTML = `I'll message you at <b>${esc(pretty(lead.phone))}</b>. ${missing}<button type="button">Change</button>`;
+        wa.hidden = false;
         $("button", wa).addEventListener("click", () => { fix.hidden = false; fix.phone.focus(); });
       };
       paintWa();
@@ -278,7 +275,7 @@
         } else title.innerHTML = `Watch your ${onWa ? "WhatsApp" : "texts"}. I'm writing to ${esc(pretty(lead.phone)).replace(/ /g, "&nbsp;")}.`;
       } else $("#todo-wa").hidden = true;
       if (!lead.email) $("#todo-money").hidden = true;
-      const c = callCalendar.links({ start: b.start, end: b.end, minutes: TC.minutes, title: "Going through my trades with Andersen's team", details: "The call link is in your email.", email: lead.email });
+      const c = callCalendar.links({ start: b.start, end: b.end, minutes: TC.minutes, title: "Live trade review with Ace Trades", details: "The call link is in your email.", email: lead.email });
       $("#add-google").href = c.google; $("#add-outlook").href = c.outlook;
       if (c.apple) { $("#add-apple").href = c.apple; $("#add-apple").hidden = false; }
       scrollTo(0, 0); $("#done-title").focus({ preventScroll: true });
