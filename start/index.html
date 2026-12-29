@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Upload your recent trade</title>
 <meta name="description" content="I'll break it down and show you what you can do better. Free.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#eaf1ff">
 <link rel="icon" href="/favicon.ico?v=bw" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=bw">
 <meta property="og:type" content="website">
@@ -22,16 +22,15 @@
 <link rel="stylesheet" href="/assets/site/trade-check.css">
 </head>
 <body data-page="start" data-version="Trade Check">
-<div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="col">
-  <header class="who">
+  <header class="who card card--top">
     <img src="/assets/ace/web/andersen-face.webp" width="56" height="56" alt="Andersen">
     <p><b>Ace Trades <svg class="check" viewBox="0 0 20 20" role="img" aria-label="Official Ace Trades page"><title>Official Ace Trades page</title><circle cx="10" cy="10" r="10" fill="#1d6cf0"/><path d="M5.7 10.4l2.9 2.9 5.8-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>@_acetrades_</span></p>
   </header>
-  <button type="button" class="back" id="back" hidden>← Back</button>
+  <div class="prog" id="prog" hidden><button type="button" class="back" id="back" aria-label="Back">←</button><div class="segs" id="bar" aria-hidden="true"></div><span id="count"></span></div>
 
   <form id="form" novalidate>
-    <section class="step" data-step="photos" aria-labelledby="t-photos">
+    <section class="step card" data-step="photos" aria-labelledby="t-photos">
       <h1 id="t-photos" tabindex="-1">Upload your recent trade.</h1>
       <p class="lead">I'll break it down and show you what you can do better. Free.</p>
       <div class="shots">
@@ -43,32 +42,27 @@
       <button type="button" class="link" id="photos-later">I'll send it later</button>
     </section>
 
-    <section class="step" data-step="market" hidden aria-labelledby="t-market">
-      <h2 class="q" id="t-market" tabindex="-1">What do you trade?</h2>
-      <div class="opts"><button type="button" class="opt" data-key="market" data-value="Futures">Futures</button><button type="button" class="opt" data-key="market" data-value="Forex">Forex</button><button type="button" class="opt" data-key="market" data-value="Crypto">Crypto</button><button type="button" class="opt" data-key="market" data-value="Stocks or options">Stocks or options</button></div>
-    </section>
-
-    <section class="step" data-step="trading_on" hidden aria-labelledby="t-trading_on">
+    <section class="step card" data-step="trading_on" hidden aria-labelledby="t-trading_on">
       <h2 class="q" id="t-trading_on" tabindex="-1">What are you trading on?</h2>
       <div class="opts"><button type="button" class="opt" data-key="trading_on" data-value="A prop firm eval">Prop firm eval</button><button type="button" class="opt" data-key="trading_on" data-value="A funded account">Funded account</button><button type="button" class="opt" data-key="trading_on" data-value="My own money">My own money</button><button type="button" class="opt" data-key="trading_on" data-value="Nothing, I blew it">None, I blew it</button><button type="button" class="opt" data-key="trading_on" data-value="I haven't started yet">I haven't started</button></div>
     </section>
 
-    <section class="step" data-step="size_prop" hidden aria-labelledby="t-size_prop">
+    <section class="step card" data-step="size_prop" hidden aria-labelledby="t-size_prop">
       <h2 class="q" id="t-size_prop" tabindex="-1">How big is the account?</h2>
       <div class="opts"><button type="button" class="opt" data-key="account_size" data-value="$25K or less">$25K or less</button><button type="button" class="opt" data-key="account_size" data-value="$50K">$50K</button><button type="button" class="opt" data-key="account_size" data-value="$100K">$100K</button><button type="button" class="opt" data-key="account_size" data-value="$150K or more">$150K or more</button></div>
     </section>
 
-    <section class="step" data-step="size_own" hidden aria-labelledby="t-size_own">
+    <section class="step card" data-step="size_own" hidden aria-labelledby="t-size_own">
       <h2 class="q" id="t-size_own" tabindex="-1">How big is the account?</h2>
       <div class="opts"><button type="button" class="opt" data-key="account_size" data-value="Under $500">Under $500</button><button type="button" class="opt" data-key="account_size" data-value="$500 to $1,000">$500 to $1,000</button><button type="button" class="opt" data-key="account_size" data-value="$1,000 to $5,000">$1,000 to $5,000</button><button type="button" class="opt" data-key="account_size" data-value="More than $5,000">More than $5,000</button></div>
     </section>
 
-    <section class="step" data-step="experience" hidden aria-labelledby="t-experience">
+    <section class="step card" data-step="experience" hidden aria-labelledby="t-experience">
       <h2 class="q" id="t-experience" tabindex="-1">How long have you traded?</h2>
       <div class="opts"><button type="button" class="opt" data-key="experience" data-value="Under 6 months">Under 6 months</button><button type="button" class="opt" data-key="experience" data-value="6 to 12 months">6 to 12 months</button><button type="button" class="opt" data-key="experience" data-value="1 to 2 years">1 to 2 years</button><button type="button" class="opt" data-key="experience" data-value="Over 2 years">Over 2 years</button></div>
     </section>
 
-    <section class="step" data-step="number" hidden aria-labelledby="t-number">
+    <section class="step card" data-step="number" hidden aria-labelledby="t-number">
       <h2 class="q" id="t-number" tabindex="-1">Where do I send your breakdown?</h2>
       <div class="pick" role="group" aria-label="How should I message you?">
         <button type="button" data-on="WhatsApp" aria-pressed="true">WhatsApp</button><button type="button" data-on="Text" aria-pressed="false">I don't use WhatsApp</button>
@@ -79,7 +73,7 @@
       <button type="button" class="btn" id="number-next">Next</button>
     </section>
 
-    <section class="step" data-step="person" hidden aria-labelledby="t-person">
+    <section class="step card" data-step="person" hidden aria-labelledby="t-person">
       <h2 class="q" id="t-person" tabindex="-1">Who's sending it?</h2>
       <label class="field"><span>Name</span><input class="input" name="name" type="text" autocomplete="name"></label>
       <p class="err" id="name-err" role="alert" hidden></p>
@@ -89,13 +83,13 @@
       <p class="fine">By sending you agree to WhatsApp messages, texts, calls and emails (some automated) from Ace Trades about your trades and our programs. No purchase needed. Rates may apply. Reply STOP to opt out. <a href="/privacy">Privacy</a>, <a href="/terms">Terms</a>.</p>
     </section>
 
-    <section class="step sending" data-step="sending" hidden aria-labelledby="t-sending">
+    <section class="step card sending" data-step="sending" hidden aria-labelledby="t-sending">
       <div class="thumbs" id="thumbs"></div>
       <h2 class="q" id="t-sending" tabindex="-1">Sending your trade…</h2>
       <div class="load" aria-hidden="true"><i id="load"></i></div>
     </section>
 
-    <section class="step" data-step="none" hidden aria-labelledby="t-none">
+    <section class="step card" data-step="none" hidden aria-labelledby="t-none">
       <h2 class="q" id="t-none" tabindex="-1">Take a few trades first.</h2>
       <p class="help">Watch me do it in the free Discord.</p>
       <a class="btn" href="/discord">Join the free Discord</a>

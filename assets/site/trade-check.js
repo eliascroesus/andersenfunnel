@@ -6,10 +6,9 @@
   const pretty = p => { const x = p && LPN.parse(p, "US"); return x ? x.formatInternational() : p || ""; };
   const later = ms => new Promise(r => setTimeout(r, ms));
 
-  /* ---------- "The next 20 live" ----------
-     Andersen takes the first CONFIG.tradeCheck.live calls himself. The lead sheet knows how many have booked, so the
-     number is always the real one and the offer takes itself down when they're gone. Until the sheet has answered
-     (or if it can't), the pages say "the next 20" without a number. */
+  /* ---------- The 20 spots ----------
+     The lead sheet knows how many people from /start have booked, so the board always shows the real number and the
+     limit disappears once they're gone. Until the sheet has answered (or if it can't), there's only the sentence. */
   const left = () => { const n = store.get("live_booked"); return typeof n === "number" ? Math.max(0, TC.live - n) : null; };
   const isLive = () => !!TC.live && left() !== 0;
   const loadLive = async then => {
@@ -20,6 +19,25 @@
     } catch {}
   };
 
+  // A small tap you can feel, on phones that allow it.
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  const confetti = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas"), x = c.getContext("2d"), k = Math.min(2, devicePixelRatio || 1);
+    c.id = "confetti"; c.width = innerWidth * k; c.height = innerHeight * k; document.body.append(c);
+    const bits = Array.from({ length: 110 }, (_, i) => ({ x: c.width * (i % 2 ? .1 : .9), y: c.height * .45, vx: (i % 2 ? 1 : -1) * (2 + Math.random() * 9) * k, vy: -(7 + Math.random() * 12) * k,
+      s: (5 + Math.random() * 6) * k, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: ["#1d6cf0", "#18a957", "#ffb020", "#7fb0ff", "#ff6b6b"][i % 5] }));
+    const start = performance.now();
+    (function draw(now) {
+      const t = now - start;
+      x.clearRect(0, 0, c.width, c.height);
+      if (t > 2600) return c.remove();
+      x.globalAlpha = Math.min(1, (2600 - t) / 700);
+      bits.forEach(b => { b.vy += .42 * k; b.vx *= .985; b.x += b.vx; b.y += b.vy; b.r += b.vr; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .62); x.restore(); });
+      requestAnimationFrame(draw);
+    })(start);
+  };
+
   /* ===================================================================== */
   /* /start                                                                */
   /* ===================================================================== */
@@ -27,7 +45,7 @@
     const form = $("#form"), bar = $("#bar"), back = $("#back"), file = $("#file");
     const saved = store.get("trade_check_draft") || {};
     const a = {};                       // the answers so far (kept, so a reload doesn't lose them; screenshots aren't)
-    ["market", "trading_on", "account_size", "experience"].forEach(k => { if (saved.a && saved.a[k]) a[k] = saved.a[k]; });
+    ["trading_on", "account_size", "experience"].forEach(k => { if (saved.a && saved.a[k]) a[k] = saved.a[k]; });
     let on = saved.on || "WhatsApp", current = "photos", locked = false, busy = false;
     const shots = [null];               // { blob, url }; add a null for each extra screenshot
     const stepEl = s => $(`[data-step="${s}"]`, form);
@@ -35,8 +53,8 @@
     // Which questions this person gets. Nobody is asked the size of an account they no longer have.
     const order = () => {
       const prop = a.trading_on === "A prop firm eval" || a.trading_on === "A funded account";
-      const size = prop ? ["size_prop"] : a.trading_on === "My own money" ? ["size_own"] : [];
-      return ["photos", "market", "trading_on", ...size, "experience", "number", "person"];
+      const size = prop ? ["size_prop"] : a.trading_on === "My own money" ? ["size_own"] : a.trading_on ? [] : ["size"];   // "size": counted until we know which one
+      return ["photos", "trading_on", ...size, "experience", "number", "person"];
     };
     const saveDraft = () => store.set("trade_check_draft", { a, on });
 
@@ -44,8 +62,12 @@
       current = s;
       $$(".step", form).forEach(el => { el.hidden = el.dataset.step !== s; el.classList.toggle("in", el.dataset.step === s); });
       const list = order(), i = list.indexOf(s);
-      bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : (i / list.length) * 100) + "%";
-      back.hidden = s === "photos" || s === "sending";
+      // One piece per question; the one they just did pops.
+      bar.innerHTML = list.map((_, k) => `<i class="${s === "sending" || k < i ? "done" : k === i ? "now" : ""}${push && k === i - 1 ? " pop" : ""}"></i>`).join("");
+      const todo = list.length - i;
+      $("#count").textContent = s === "sending" ? "Done" : todo === 1 ? "Last one" : `${todo} left`;
+      $("#prog").hidden = s === "photos" || s === "none";
+      back.style.visibility = s === "sending" ? "hidden" : "";
       if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending it?" : "Who's this?";
       // The phone's own back button goes to the question before, not off the page.
       if (push) { history.pushState({ step: s }, ""); scrollTo(0, 0); $("h1, h2", stepEl(s))?.focus({ preventScroll: true }); }
@@ -65,8 +87,9 @@
       analytics.once("s:optin_start");
       if (b.dataset.key === "trading_on" && a.trading_on !== b.dataset.value) delete a.account_size;
       a[b.dataset.key] = b.dataset.value;
-      paint(); saveDraft();
-      setTimeout(() => { locked = false; if (a.trading_on === "I haven't started yet" && b.dataset.key === "trading_on") show("none"); else next(); }, 170);
+      paint(); saveDraft(); buzz(12);
+      const box = b.parentNode; box.classList.add("picked");
+      setTimeout(() => { locked = false; box.classList.remove("picked"); if (a.trading_on === "I haven't started yet" && b.dataset.key === "trading_on") show("none"); else next(); }, 340);
     });
     paint();
 
@@ -106,7 +129,7 @@
       for (const f of files) {
         const free = shots.indexOf(null);
         if (free < 0) break;
-        try { shots[free] = await shrink(f); drawShots(); }
+        try { shots[free] = await shrink(f); drawShots(); buzz(18); }
         catch { err.textContent = "That file didn't open. Try a normal screenshot or photo."; err.hidden = false; }
       }
     });
@@ -212,22 +235,33 @@
     const name = first(lead.name), wa = $("#wa"), fix = $("#fix");
     const onWa = !!check && check.on === "WhatsApp";
 
+    const how = onWa ? "WhatsApp" : "text";
+    // The board: taken spots grey, the next free one is theirs to take.
     const offer = () => {
-      const live = isLive(), n = left();
-      $("#pick-title").textContent = name ? `Book your free call, ${name}.` : "Book your free call.";
-      $("#pick-lead").textContent = live ? "I'll review your trade with you, live on the call." : "My team goes through my review with you on the call.";
-      $("#left").hidden = !live;
-      $("#left").textContent = `First ${TC.live} people only` + (n === null || n >= TC.live ? "" : n === 1 ? ". Last spot" : `. ${n} left`);
+      const n = left(), board = isLive() && n !== null, taken = TC.live - n;
+      $("#spots").hidden = !isLive();
+      $("#spots-text").textContent = `I'm only doing this for the first ${TC.live} people who book in for ${TC.liveYear}.`;
+      $("#dots").hidden = $("#left").hidden = !board;
+      if (!board) return;
+      $("#dots").innerHTML = Array.from({ length: TC.live }, (_, i) => `<i style="--n:${i}" class="${i < taken ? "taken" : i === taken ? "yours" : ""}"></i>`).join("");
+      $("#left").textContent = n === 1 ? "Last spot. It's yours if you want it." : `Spot ${taken + 1} is yours if you want it.`;
     };
     offer(); loadLive(offer);
     if (known) {
+      const got = check.sent > 0;
+      $("#got").hidden = false;
+      $("#got .tick").style.display = got ? "" : "none";
+      $("#got-title").textContent = got ? `Got your trade, ${name}.` : `One thing left, ${name}.`;
+      $("#got-text").textContent = got ? `I'll review it and ${onWa ? "send it to your WhatsApp" : "text it to you"}. Guaranteed.`
+        : (check.picked ? "Your screenshot didn't upload. " : "") + `I'll ${how} you. Send me your trade there and I'll review it. Guaranteed.`;
+      $("#pick-title").textContent = "By the way, want to go through it live?";
       const paintWa = () => {
-        const missing = check.sent > 0 ? "" : check.picked ? "Your trade didn't upload, so send it there. " : "Send me your trade there. ";
-        wa.innerHTML = `I'll ${onWa ? "WhatsApp" : "text"} you at <b>${esc(pretty(lead.phone))}</b>. ${missing}<button type="button">Change</button>`;
+        wa.innerHTML = `Can't make a call? All good. ${got ? "You still get your review" : "Just send me your trade"} on <b>${esc(pretty(lead.phone))}</b>. <button type="button">Change number</button>`;
         wa.hidden = false;
         $("button", wa).addEventListener("click", () => { fix.hidden = false; fix.phone.focus(); });
       };
       paintWa();
+      if (got && !check.cheered) { confetti(); buzz([20, 40, 30]); store.set("trade_check", { ...check, cheered: true }); }
       fix.cc.innerHTML = COUNTRY_OPTIONS;
       const phone = phoneField(fix.cc, fix.phone);
       if (lead.country) phone.pick(lead.country);
@@ -248,10 +282,12 @@
 
     /* ---------- After they booked (funnel.js calls this when the calendar says so) ---------- */
     window.onCallBooked = () => {
-      const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null;
+      const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null, free = left();
       $("#pick").hidden = true; $("#done").hidden = false;
       $("#done-title").textContent = name ? `You're booked, ${name}.` : "You're booked.";
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+      if (isLive() && free) { $("#done-spot").textContent = `Spot ${TC.live - free + 1} of ${TC.live} is yours`; $("#done-spot").hidden = false; }
+      confetti(); buzz([25, 50, 25, 50, 60]);
       if (known) {
         const open = $("#wa-open"), title = $("#todo-wa-title"), text = $("#todo-wa-text");
         text.textContent = check.sent ? "" : "Send me your trade there.";
@@ -260,7 +296,7 @@
           open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent ? "You've got my trade." : "Here is my trade:"));
           open.hidden = false;
           open.addEventListener("click", () => analytics.once("s:wa_open", { now: true }));
-        } else title.textContent = `I'll ${onWa ? "WhatsApp" : "text"} you before the call.`;
+        } else title.textContent = `I'll ${how} you before the call.`;
       } else $("#todo-wa").hidden = true;
       const c = callCalendar.links({ start: b.start, end: b.end, minutes: TC.minutes, title: "Live trade review with Ace Trades", details: "The call link is in your email.", email: lead.email });
       $("#add-google").href = c.google; $("#add-outlook").href = c.outlook;

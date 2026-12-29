@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Book your free call</title>
-<meta name="description" content="I'll review your trade with you, live on the call.">
-<meta name="theme-color" content="#ffffff">
+<title>Want your trade reviewed live?</title>
+<meta name="description" content="On a free call with me or one of my students.">
+<meta name="theme-color" content="#eaf1ff">
 <link rel="icon" href="/favicon.ico?v=bw" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=bw">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.ace-trades.com/booking">
 <link rel="canonical" href="https://www.ace-trades.com/booking">
-<meta property="og:title" content="Book your free call">
-<meta property="og:description" content="I'll review your trade with you, live on the call.">
+<meta property="og:title" content="Want your trade reviewed live?">
+<meta property="og:description" content="On a free call with me or one of my students.">
 <meta property="og:image" content="https://www.ace-trades.com/og-trade-check.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,33 +23,43 @@
 </head>
 <body data-page="booking">
 <main class="col col--wide">
-  <header class="who">
+  <header class="who card card--top">
     <img src="/assets/ace/web/andersen-face.webp" width="56" height="56" alt="Andersen">
     <p><b>Ace Trades <svg class="check" viewBox="0 0 20 20" role="img" aria-label="Official Ace Trades page"><title>Official Ace Trades page</title><circle cx="10" cy="10" r="10" fill="#1d6cf0"/><path d="M5.7 10.4l2.9 2.9 5.8-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>@_acetrades_</span></p>
   </header>
 
   <!-- Picking a time -->
   <section id="pick">
-    <h1 id="pick-title" tabindex="-1">Book your free call.</h1>
-    <p class="lead" id="pick-lead">I'll review your trade with you, live on the call.</p>
-    <p class="left" id="left">First 20 people only</p>
-    <div class="vslframe" id="note-video" hidden></div>
-    <div class="cal" id="cal-frame"><p class="cal__loading">Loading the calendar…</p></div>
-    <p class="under">Free. <span data-minutes>30</span> minutes.</p>
-    <p class="under" id="wa" hidden></p>
-    <form class="fix" id="fix" hidden novalidate>
-      <div class="phone"><select name="cc" aria-label="Country code"></select><input class="input" name="phone" type="tel" autocomplete="tel-national" aria-label="Phone number"></div>
-      <button class="btn" type="submit">Save</button>
-      <p class="err" id="fix-err" role="alert" hidden></p>
-    </form>
+    <div class="card got" id="got" hidden><svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg><div><h1 id="got-title"></h1><p id="got-text"></p></div></div>
+    <div class="card">
+      <h2 class="q" id="pick-title">Want your trade reviewed live?</h2>
+      <p class="say">Hop on a free <span data-minutes>30</span>-minute call with me or one of my students. We'll go through your trade together and tell you exactly what you can do better.</p>
+      <div class="spots" id="spots">
+        <p id="spots-text">I'm only doing this for the first 20 people who book in for 2027.</p>
+        <div class="dots" id="dots" hidden aria-hidden="true"></div>
+        <p class="left" id="left" hidden></p>
+      </div>
+      <div class="vslframe" id="note-video" hidden></div>
+      <div class="cal" id="cal-frame"><p class="cal__loading">Loading the calendar…</p></div>
+      <p class="under" id="wa" hidden></p>
+      <form class="fix" id="fix" hidden novalidate>
+        <div class="phone"><select name="cc" aria-label="Country code"></select><input class="input" name="phone" type="tel" autocomplete="tel-national" aria-label="Phone number"></div>
+        <button class="btn" type="submit">Save</button>
+        <p class="err" id="fix-err" role="alert" hidden></p>
+      </form>
+    </div>
   </section>
 
   <!-- After they booked -->
   <section id="done" hidden>
-    <h1 id="done-title" tabindex="-1">You're booked.</h1>
-    <p class="lead" id="done-when">The time is in your email.</p>
-    <p class="cals">Add to calendar <a id="add-google" target="_blank" rel="noopener">Google</a><a id="add-apple" hidden>Apple</a><a id="add-outlook" target="_blank" rel="noopener">Outlook</a></p>
-    <div class="todo" id="todo-wa"><h2 id="todo-wa-title"></h2><p id="todo-wa-text"></p><a class="btn btn--wa" id="wa-open" target="_blank" rel="noopener" hidden>Open WhatsApp</a></div>
+    <div class="card won">
+      <svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>
+      <h1 id="done-title" tabindex="-1">You're booked.</h1>
+      <p class="lead" id="done-when">The time is in your email.</p>
+      <p class="left" id="done-spot" hidden></p>
+      <p class="cals">Add to calendar <a id="add-google" target="_blank" rel="noopener">Google</a><a id="add-apple" hidden>Apple</a><a id="add-outlook" target="_blank" rel="noopener">Outlook</a></p>
+    </div>
+    <div class="card" id="todo-wa"><h2 class="q" id="todo-wa-title"></h2><p class="help" id="todo-wa-text"></p><a class="btn btn--wa" id="wa-open" target="_blank" rel="noopener" hidden>Open WhatsApp</a></div>
   </section>
 </main>
 <footer class="foot">
