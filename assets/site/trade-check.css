@@ -1,4 +1,4 @@
-/* /start (send a trade) and /booking (pick a time): cards and round choices like a Google Form, so it reads like a form and not a sales page.
+/* /start (send a trade) and /booking (pick a time): plain on purpose, so it reads like a form and not a sales page.
    Blue is for buttons and the check mark, green only for WhatsApp. */
 @font-face {
   font-family: "Inter"; font-style: normal; font-weight: 400 900; font-display: swap;
@@ -13,23 +13,17 @@
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 :root { --ink: #14161a; --blue: #1d6cf0; --good: #18a957; --soft: #5b616b; --line: #d9dce2; --fill: #f4f5f7; --wa: #12793f; --wa-fill: #e9f6ee; --bad: #b3261e; --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
 html { -webkit-text-size-adjust: 100%; }
-body { font-family: var(--font); color: var(--ink); background: #eaf1ff; font-size: 17px; line-height: 1.5; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font); color: var(--ink); background: #fff; font-size: 17px; line-height: 1.5; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid rgba(20, 22, 26, .35); outline-offset: 2px; }
 h1:focus, h2:focus { outline: none; }
 
-.card { background: #fff; border: 1px solid #d5dff0; border-radius: 14px; padding: 22px 20px; }
-.card + .card, .card ~ section, form > .card { margin-top: 12px; }
-.card--top { position: relative; overflow: hidden; padding-top: 26px; }
-.card--top::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--blue); }
-/* On the form: the blue edge that Google Forms puts on the question you're at */
-.step.card { position: relative; overflow: hidden; padding-left: 26px; }
-.step.card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--blue); }
-.bar { position: fixed; inset: 0 0 auto; height: 5px; background: #cddcf7; z-index: 5; }
+.won ~ .card { margin-top: 34px; }
+.bar { position: fixed; inset: 0 0 auto; height: 4px; background: var(--fill); z-index: 5; }
 .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .35s ease; }
-.col { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 12px 28px; }
+.col { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 28px 20px 48px; }
 .col--wide, .col--wide + .foot { max-width: 720px; }
 .who { display: flex; align-items: center; gap: 12px; }
 .who img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
@@ -38,12 +32,12 @@ h1:focus, h2:focus { outline: none; }
 .who .check { width: 19px; height: 19px; flex: none; }
 .who span { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 15px; color: var(--soft); }
 .who span svg { width: 15px; height: 15px; }
-body[data-page="start"] .who { margin: 0 8px 18px; }
-.back { border: 0; background: none; color: #46587d; font-size: 15px; padding: 10px 10px 10px 0; margin: -10px 8px 4px; cursor: pointer; }
+body[data-page="start"] .who { margin-bottom: 26px; }
+.back { border: 0; background: none; color: var(--soft); font-size: 15px; padding: 10px 10px 10px 0; margin: -14px 0 8px; cursor: pointer; }
 
-h1 { font-size: clamp(27px, 7.4vw, 36px); line-height: 1.14; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
-.lead { margin-top: 10px; font-size: 18px; color: #353a43; text-wrap: balance; }
-.q { font-size: clamp(22px, 5.9vw, 27px); line-height: 1.22; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(31px, 8.4vw, 42px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.lead { margin-top: 14px; font-size: 18px; color: #353a43; text-wrap: balance; }
+.q { font-size: clamp(25px, 6.6vw, 32px); line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 .help { margin-top: 10px; color: var(--soft); text-wrap: pretty; }
 
 .opts { display: grid; gap: 10px; margin-top: 18px; }
@@ -91,13 +85,13 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .tick circle { fill: var(--good); }
 .tick path { stroke: #fff; stroke-width: 5; stroke-dasharray: 40; }
 /* The offer is kept small so the calendar is on the first screen, also in Instagram's own browser. */
-#pick { padding: 20px 16px 18px; }
 #pick .who img { width: 40px; height: 40px; }
 #pick .who { gap: 10px; }
 #pick .who b { font-size: 16px; }
 #pick .who .check { width: 16px; height: 16px; }
 #pick .who span { margin-top: 0; font-size: 13.5px; }
-#pick h1 { margin-top: 12px; font-size: clamp(22px, 5.9vw, 28px); }
+#pick h1 { margin-top: 14px; font-size: clamp(24px, 6.4vw, 30px); }
+body[data-page="booking"] .col { padding-top: 18px; }
 .say { margin-top: 6px; font-size: 16px; line-height: 1.42; color: #353a43; text-wrap: pretty; }
 .spots { margin-top: 10px; }
 .spots p { font-size: 15px; font-weight: 600; }
@@ -124,9 +118,9 @@ textarea { height: auto; padding: 13px 16px; resize: vertical; }
 .cals { margin-top: 10px; color: var(--soft); font-size: 16px; }
 .cals a { display: inline-block; padding: 10px 0; margin: 0 6px; color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
 
-.foot { width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 20px calc(24px + env(safe-area-inset-bottom)); font-size: 12px; line-height: 1.45; color: #59647a; }
+.foot { width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 20px calc(24px + env(safe-area-inset-bottom)); font-size: 12px; line-height: 1.45; color: var(--soft); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
-@media (min-width: 700px) { .col { padding-top: 40px; } .card { padding: 28px; } .card--top { padding-top: 32px; } }
+@media (min-width: 700px) { .col { padding-top: 40px; }  }
 @media (prefers-reduced-motion: no-preference) {
   .step.in { animation: in .22s ease-out; }
   .cal__wait { animation: wait 1.2s ease-in-out infinite; }

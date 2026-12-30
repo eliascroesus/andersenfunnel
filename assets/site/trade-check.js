@@ -82,7 +82,7 @@
       const list = order(), i = list.indexOf(s);
       // The bar moves fastest at the start (the screenshot is the biggest step). In experiments that kept more people
       // going than a bar at a steady pace.
-      bar.style.width = Math.max(4, i < 0 ? 0 : 100 * (1 - (1 - i / list.length) ** 1.8)) + "%";
+      bar.style.width = Math.max(4, i < 0 ? 100 : 100 * (1 - (1 - i / list.length) ** 1.8)) + "%";
       back.hidden = s === "photos";
       if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending it?" : "Who's this?";
       // The phone's own back button goes to the question before, not off the page.
