@@ -34,7 +34,7 @@ const CONFIG = {
   ],
   // The booking calendar in GoHighLevel: Calendars → the calendar's ⋮ → Share → Permanent link. It's used on every
   // page once it's filled in. While it's empty the pages keep using the NeetoCal one below.
-  ghlCalendarUrl: "",
+  ghlCalendarUrl: "https://api.leadconnectorhq.com/widget/booking/7D5VqumdNcsLReG2vmEN",   // "Ace - Strategy Call"
   // The old calendar (NeetoCal inline embed, from NeetoCal → the meeting → Embed).
   neetoCal: { id: "615cfeed-ff18-4524-a52e-391b7b5c70ed", organization: "uncapped", slug: "andersen-strategy-call" },
   discordUrl: "" /* TODO: Andersen free Discord invite */,
