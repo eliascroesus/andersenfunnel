@@ -124,7 +124,9 @@ function doPost(e) {
     console.error('GoHighLevel: ' + err);
     if (result.row) markSent_(result.row, '');
   }
-  if (result.ok && type === 'booked') {   // Telegram; if this fails, the 5-minute check tries again
+  // Telegram. The website doesn't know the call's time; GoHighLevel's webhook brings it a few seconds later and posts the
+  // alert then. If it doesn't come, or this fails, the 5-minute check posts it.
+  if (result.ok && type === 'booked' && !waitForTime_(result.row)) {
     try { alertBooked_(result.row); } catch (err) { console.error('Telegram: ' + err); }
   }
   return json_(result);
@@ -775,6 +777,7 @@ const BUDGETS = ['Under $500', '$500 to $1,000', '$1,000 to $3,000', '$3,000 or 
 function ghlBooked_(e, params) {
   const key = String(PropertiesService.getScriptProperties().getProperty('WEBHOOK_KEY') || '');
   if (!key || params.key !== key) return { ok: false, error: 'wrong key' };
+  PropertiesService.getScriptProperties().setProperty('WEBHOOK_SEEN', '1');
   const raw = (e.postData && e.postData.contents) || '{}';
   let data = {};
   try { data = JSON.parse(raw); } catch (err) {}
@@ -847,8 +850,11 @@ function budgetIn_(data) {
 function bookingTimeText_(data) {
   const custom = data.customData || {};
   const given = data.start_time || custom.start_time;
-  if (given) return String(given) + (data.timezone || custom.timezone ? ' (' + (data.timezone || custom.timezone) + ')' : '');
   const cal = data.calendar || data.appointment || {};
+  if (given) {
+    const zone = data.timezone || custom.timezone || '';
+    return (/^\d{1,2}:\d{2}/.test(String(given).trim()) ? callDay_(cal.startTime || cal.start_time, zone) : '') + String(given) + (zone ? ' (' + zone + ')' : '');
+  }
   const raw = cal.startTime || cal.start_time || data.startTime || data.appointment_start_time || '';
   if (!raw) return '(time not sent)';
   const tz = PropertiesService.getScriptProperties().getProperty('TELEGRAM_TIMEZONE') || Session.getScriptTimeZone();
@@ -859,6 +865,15 @@ function bookingTimeText_(data) {
   }
   if (!/^\d{4}-\d{2}-\d{2}T/.test(text)) return text;   // already readable
   return text.replace('T', ' ').slice(0, 16) + (cal.selectedTimezone ? ' (' + cal.selectedTimezone + ')' : '');
+}
+
+// GoHighLevel's "Start Time" can be just "1:00 PM". Then the day comes from its standard data: "Sun Jan 3, ".
+function callDay_(raw, zone) {
+  const text = String(raw || '');
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(text)) return '';
+  const exact = /(Z|[+-]\d{2}:?\d{2})$/.test(text);   // otherwise it's already the local day
+  const d = new Date(exact ? text : text.slice(0, 10) + 'T12:00:00Z');
+  try { return isNaN(d) ? '' : Utilities.formatDate(d, exact && zone ? zone : 'UTC', 'EEE MMM d') + ', '; } catch (err) { return ''; }
 }
 
 /* ---------- Telegram ----------
@@ -872,6 +887,11 @@ function bookingTimeText_(data) {
  * The sheet's "Telegram" column says where somebody was posted, so nobody is ever posted twice in the same group.
  */
 const NOT_BOOKED_AFTER = 30;   // minutes
+
+// True when the call's time is still missing and GoHighLevel's webhook is known to work.
+function waitForTime_(rowNum) {
+  return !!PropertiesService.getScriptProperties().getProperty('WEBHOOK_SEEN') && !String(getSheet_().getRange(rowNum, col_('call_time')).getValue()).trim();
+}
 
 // Posts them in the "booked" group. Returns false when they were already there (or it couldn't be sent).
 function alertBooked_(rowNum) {

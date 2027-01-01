@@ -85,6 +85,10 @@ Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.trad
   workflows. Stages in 1:1 Mentorship: "Form in" and "Call booked".
 - **Budget question:** a required field on the GoHighLevel form attached to the calendar (Calendar Settings → Edit → Forms & Payment), so it comes
   after picking a time and before booking. The answers must match `CONFIG.tradeCheck.budgets`.
+- **GoHighLevel automation "Telegram Notification":** Customer Booked Appointment (calendar "Ace - Strategy Call") → Webhook (POST) to the link from the
+  sheet's menu Funnel → 2. Connect GoHighLevel. Custom data: `start_time` = `{{appointment.only_start_date}}, {{appointment.only_start_time}}` and
+  `timezone` = `{{appointment.timezone}}` (`{{appointment.start_time}}` arrives empty). The website reports a booking before this arrives, so the
+  Telegram alert waits for it; if it doesn't come, the 5-minute check posts the alert without the time.
 - **Backup:** if the calendar's "booked" message ever stops arriving, set the meeting's redirect after booking to `https://www.ace-trades.com/booking?booked=1`.
 
 ## Hosting
