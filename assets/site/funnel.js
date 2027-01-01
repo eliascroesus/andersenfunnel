@@ -34,7 +34,7 @@ const CONFIG = {
   ],
   // The booking calendar in GoHighLevel: Calendars → the calendar's ⋮ → Share → Permanent link. It's used on every
   // page once it's filled in. While it's empty the pages keep using the NeetoCal one below.
-  ghlCalendarUrl: "",
+  ghlCalendarUrl: "https://api.leadconnectorhq.com/widget/booking/7D5VqumdNcsLReG2vmEN",   // "Ace - Strategy Call"
   // The old calendar (NeetoCal inline embed, from NeetoCal → the meeting → Embed).
   neetoCal: { id: "615cfeed-ff18-4524-a52e-391b7b5c70ed", organization: "uncapped", slug: "andersen-strategy-call" },
   discordUrl: "" /* TODO: Andersen free Discord invite */,
@@ -784,7 +784,7 @@ if (PAGE === "discord2") {
 // Loaded by trade-check.js.
 
 // GoHighLevel tells the page when the call is booked (["msgsndr-booking-complete", …]); then on to /booked.
-let bookingSent = false;
+let bookingSent = false, calBudget = "";
 addEventListener("message", e => {
   if (/[?&]debug\b/.test(location.search)) console.log("[calendar message]", e.origin, e.data);   // add ?debug to the link to see them
   if (!["apply", "apply2", "booking", "discord2"].includes(PAGE) || bookingSent) return;
@@ -797,6 +797,11 @@ addEventListener("message", e => {
   let text = "";
   try { text = typeof e.data === "string" ? e.data : JSON.stringify(e.data); } catch {}
   // NeetoCal tells the page when a meeting is booked; anything that looks like "booked/scheduled/confirmed" counts.
+  // Its "booked" message has no answers in it, but just before that one it sends the contact, with the budget question
+  // (the contact field "Trading Budget" in GoHighLevel).
+  if (fromGhl && /trading_budget/.test(text)) {
+    try { calBudget = JSON.parse((typeof e.data === "string" ? JSON.parse(e.data) : e.data)[2]).trading_budget || calBudget; } catch {}
+  }
   if (!fromCal || !/(book|schedul|confirm)(ed|ing[_-]?(complete|success|confirmed))|meeting[_-]?(created|scheduled|booked)/i.test(text)) return;
   if (fromGhl && !/booking[-_ ]?complete/i.test(text)) return;   // its other messages (height, page changes) don't count
   bookingSent = true;
@@ -808,7 +813,7 @@ addEventListener("message", e => {
   }
   // The sheet matches people by email, so without one there's nothing to fill in (GoHighLevel has the booking anyway).
   const callTime = (window.callCalendar && callCalendar.fromMessage(e.data)) || {};
-  const budget = CONFIG.tradeCheck.budgets.find(v => text.includes(v)) || "";   // /booking: their answer to the calendar's budget question
+  const budget = CONFIG.tradeCheck.budgets.find(v => v === calBudget || text.includes(v)) || "";   // /booking: their answer to the calendar's budget question
   if (lead.email) sendLead({ name: lead.name || "", email: lead.email, phone: lead.phone || "", call_time: callTime.start || "", ...(budget && { investment: budget }) }, "booked");
   // The call time, if the calendar's message has it, for "Add it to your calendar" on /booked.
   store.set("booking", { bookedAt: Date.now(), sent: !!lead.email, ...callTime });
