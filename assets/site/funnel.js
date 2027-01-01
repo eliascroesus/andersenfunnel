@@ -18,7 +18,8 @@ const CONFIG = {
     minutes: 30,    // how long the call is
     // The answers to the budget question on the calendar's form, word for word.
     budgets: ["Under $500", "$500 to $1,000", "$1,000 to $3,000", "$3,000 or more"],
-    live: 20,       // Andersen takes this many calls himself ("the next 20 live"). 0 = turn that off.
+    live: 20,       // this many people get the live call. 0 = no limit shown.
+    liveYear: 2027, // "the first 20 people who book in for 2027"
   },
   videos: {
     vsl: "https://player.vimeo.com/video/1250675607",

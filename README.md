@@ -68,7 +68,7 @@ earnings claims:
 
 The main path from the Instagram bio, the Discord and the Whop. Both pages are plain on purpose, so they read like a form.
 
-1. **`/start`**: one screenshot first, then one tap per screen (market, account, size, experience), then their WhatsApp number
+1. **`/start`**: one screenshot first, then one tap per screen (account, size, experience), then their WhatsApp number
    (or text), then name and email. The answers are sent first, then the screenshot.
 2. **`/booking`**: the calendar, with their number and a "Change" link under it. It also works for people a
    setter sends straight here. After booking the same page shows the next steps: WhatsApp and add to calendar.
@@ -78,8 +78,8 @@ Code: `assets/site/trade-check.js` and `trade-check.css`. Settings: `CONFIG.trad
 
 - **Sheet:** paste the new `google-sheets/lead-capture.gs`, run `setup`, allow what it asks for, then deploy a new version (Deploy → Manage
   deployments → pencil → New version). **Until this is done the screenshots aren't saved.** `setup` prints the link to the private Drive folder.
-- **"The next 20 live":** Andersen takes the first 20 calls himself, so he has to be the host of the GoHighLevel calendar for those. The number
-  left comes from the sheet and the offer switches itself off at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script.
+- **The 20 spots:** the page says there are only 20 spots for 2027 to go through a trade live with Andersen or one of his students. The number of spots
+  taken comes from the sheet and the limit disappears at 20. Change it with `CONFIG.tradeCheck.live` and `LIVE_CALLS` in the script.
   Delete test bookings from the sheet, they count too.
 - **GoHighLevel tags:** `ace-trades-in` (form sent), `ace-not-booked` (no call 30 minutes later) and `ace-booked`, to start the WhatsApp and text
   workflows. Stages in 1:1 Mentorship: "Form in" and "Call booked".

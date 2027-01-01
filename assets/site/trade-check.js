@@ -6,10 +6,9 @@
   const pretty = p => { const x = p && LPN.parse(p, "US"); return x ? x.formatInternational() : p || ""; };
   const later = ms => new Promise(r => setTimeout(r, ms));
 
-  /* ---------- "The next 20 live" ----------
-     Andersen takes the first CONFIG.tradeCheck.live calls himself. The lead sheet knows how many have booked, so the
-     number is always the real one and the offer takes itself down when they're gone. Until the sheet has answered
-     (or if it can't), the pages say "the next 20" without a number. */
+  /* ---------- The 20 spots ----------
+     The lead sheet knows how many people from /start have booked, so the board always shows the real number and the
+     limit disappears once they're gone. Until the sheet has answered (or if it can't), there's only the sentence. */
   const left = () => { const n = store.get("live_booked"); return typeof n === "number" ? Math.max(0, TC.live - n) : null; };
   const isLive = () => !!TC.live && left() !== 0;
   const loadLive = async then => {
@@ -20,6 +19,43 @@
     } catch {}
   };
 
+  // A small tap you can feel, on phones that allow it.
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  const confetti = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas"), x = c.getContext("2d"), k = Math.min(2, devicePixelRatio || 1);
+    c.id = "confetti"; c.width = innerWidth * k; c.height = innerHeight * k; document.body.append(c);
+    const bits = Array.from({ length: 110 }, (_, i) => ({ x: c.width * (i % 2 ? .1 : .9), y: c.height * .45, vx: (i % 2 ? 1 : -1) * (2 + Math.random() * 9) * k, vy: -(7 + Math.random() * 12) * k,
+      s: (5 + Math.random() * 6) * k, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: ["#1d6cf0", "#18a957", "#ffb020", "#7fb0ff", "#ff6b6b"][i % 5] }));
+    const start = performance.now();
+    (function draw(now) {
+      const t = now - start;
+      x.clearRect(0, 0, c.width, c.height);
+      if (t > 2600) return c.remove();
+      x.globalAlpha = Math.min(1, (2600 - t) / 700);
+      bits.forEach(b => { b.vy += .42 * k; b.vx *= .985; b.x += b.vx; b.y += b.vy; b.r += b.vr; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .62); x.restore(); });
+      requestAnimationFrame(draw);
+    })(start);
+  };
+
+  /* ---------- The screenshot ----------
+     /start packs it, /booking sends it to the same Google script as the answers. It waits in sessionStorage in between,
+     and stays there until the script says it has it, so a reload tries again. */
+  const PHOTOS = "acetrades_photos";
+  const packShots = async (pics, email) => {
+    if (!pics.length) return "";
+    const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+    try { return JSON.stringify({ email, photos: await Promise.all(pics.map(async s => ({ type: "image/jpeg", data: await b64(s.blob) }))) }); } catch { return ""; }
+  };
+  const postShots = async body => {   // true only when the script says it saved them
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
+    try {
+      const out = await (await fetch(CONFIG.leadSheetUrl + "?source=photos", { method: "POST", headers: { "Content-Type": "text/plain" }, body, signal: stop.signal })).json();
+      return !!(out && out.ok && out.saved > 0);
+    } catch { return false; }
+    finally { clearTimeout(timer); }
+  };
+
   /* ===================================================================== */
   /* /start                                                                */
   /* ===================================================================== */
@@ -27,7 +63,7 @@
     const form = $("#form"), bar = $("#bar"), back = $("#back"), file = $("#file");
     const saved = store.get("trade_check_draft") || {};
     const a = {};                       // the answers so far (kept, so a reload doesn't lose them; screenshots aren't)
-    ["market", "trading_on", "account_size", "experience"].forEach(k => { if (saved.a && saved.a[k]) a[k] = saved.a[k]; });
+    ["trading_on", "account_size", "experience"].forEach(k => { if (saved.a && saved.a[k]) a[k] = saved.a[k]; });
     let on = saved.on || "WhatsApp", current = "photos", locked = false, busy = false;
     const shots = [null];               // { blob, url }; add a null for each extra screenshot
     const stepEl = s => $(`[data-step="${s}"]`, form);
@@ -35,8 +71,8 @@
     // Which questions this person gets. Nobody is asked the size of an account they no longer have.
     const order = () => {
       const prop = a.trading_on === "A prop firm eval" || a.trading_on === "A funded account";
-      const size = prop ? ["size_prop"] : a.trading_on === "My own money" ? ["size_own"] : [];
-      return ["photos", "market", "trading_on", ...size, "experience", "number", "person"];
+      const size = prop ? ["size_prop"] : a.trading_on === "My own money" ? ["size_own"] : a.trading_on ? [] : ["size"];   // "size": counted until we know which one
+      return ["photos", "trading_on", ...size, "experience", "number", "person"];
     };
     const saveDraft = () => store.set("trade_check_draft", { a, on });
 
@@ -44,8 +80,10 @@
       current = s;
       $$(".step", form).forEach(el => { el.hidden = el.dataset.step !== s; el.classList.toggle("in", el.dataset.step === s); });
       const list = order(), i = list.indexOf(s);
-      bar.style.width = (s === "sending" ? 100 : i < 0 ? 0 : (i / list.length) * 100) + "%";
-      back.hidden = s === "photos" || s === "sending";
+      // The bar moves fastest at the start (the screenshot is the biggest step). In experiments that kept more people
+      // going than a bar at a steady pace.
+      bar.style.width = Math.max(4, i < 0 ? 100 : 100 * (1 - (1 - i / list.length) ** 1.8)) + "%";
+      back.hidden = s === "photos";
       if (s === "person") $("#t-person").textContent = shots.some(Boolean) ? "Who's sending it?" : "Who's this?";
       // The phone's own back button goes to the question before, not off the page.
       if (push) { history.pushState({ step: s }, ""); scrollTo(0, 0); $("h1, h2", stepEl(s))?.focus({ preventScroll: true }); }
@@ -53,7 +91,7 @@
     };
     const next = () => { const l = order(); show(l[l.indexOf(current) + 1]); };
     history.replaceState({ step: "photos" }, "");
-    addEventListener("popstate", e => { if (current !== "sending" && !busy) show((e.state && e.state.step) || "photos", false); });
+    addEventListener("popstate", e => { if (!busy) show((e.state && e.state.step) || "photos", false); });
     back.addEventListener("click", () => history.back());
 
     // Tap an answer → next question.
@@ -65,8 +103,8 @@
       analytics.once("s:optin_start");
       if (b.dataset.key === "trading_on" && a.trading_on !== b.dataset.value) delete a.account_size;
       a[b.dataset.key] = b.dataset.value;
-      paint(); saveDraft();
-      setTimeout(() => { locked = false; if (a.trading_on === "I haven't started yet" && b.dataset.key === "trading_on") show("none"); else next(); }, 170);
+      paint(); saveDraft(); buzz(12);
+      setTimeout(() => { locked = false; if (a.trading_on === "I haven't started yet" && b.dataset.key === "trading_on") show("none"); else next(); }, 200);
     });
     paint();
 
@@ -106,7 +144,7 @@
       for (const f of files) {
         const free = shots.indexOf(null);
         if (free < 0) break;
-        try { shots[free] = await shrink(f); drawShots(); }
+        try { shots[free] = await shrink(f); drawShots(); buzz(18); }
         catch { err.textContent = "That file didn't open. Try a normal screenshot or photo."; err.hidden = false; }
       }
     });
@@ -173,32 +211,20 @@
       sendLead({ name, email, phone: lead.phone, country: lead.country, ...a, contact_on: on,
         photo_count: String(pics.length), stage: "trades_in" }, "optin");
       analytics.once("s:optin", { now: true });
-      if (pics.length) {
-        $("#thumbs").innerHTML = pics.map(x => `<img src="${x.url}" alt="">`).join("");
-        show("sending", false);
-        const load = $("#load");
-        [18, 38, 56, 70, 80, 87].forEach((w, i) => setTimeout(() => { load.style.width = w + "%"; }, 250 + i * 900));
-        if (await uploadShots(pics, email)) check.sent = pics.length;
-        load.style.width = "100%";
-        store.set("trade_check", check);
-        await later(250);
-      } else await later(350);
+      // Straight on to /booking: it uploads the screenshot in the background. Only a browser that can't hold on to the
+      // picture between the two pages uploads it here first.
+      const send = $("#send"); send.disabled = true; send.textContent = "Sending…"; bar.style.width = "100%";
+      try { sessionStorage.removeItem(PHOTOS); } catch {}
+      const [photos] = await Promise.all([packShots(pics, email), later(350)]);
+      if (photos) try { sessionStorage.setItem(PHOTOS, photos); } catch {
+        check.sent = await postShots(photos) ? pics.length : 0; store.set("trade_check", check);
+      }
       store.set("trade_check_draft", {});
       go("booking");
     });
 
-    // The screenshots, to the same Google script as the answers. True only when it says it has them.
-    async function uploadShots(pics, email) {
-      const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
-      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
-      try {
-        const photos = await Promise.all(pics.map(async s => ({ type: "image/jpeg", data: await b64(s.blob) })));
-        const r = await fetch(CONFIG.leadSheetUrl + "?source=photos", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ email, photos }), signal: stop.signal });
-        const out = await r.json();
-        return !!(out && out.ok && out.saved === pics.length);
-      } catch { analytics.once("s:photos_failed"); return false; }
-      finally { clearTimeout(timer); }
-    }
+    // Back from /booking with the phone's back button: the page as it was, but with the button working again.
+    addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   }
 
   /* ===================================================================== */
@@ -212,22 +238,36 @@
     const name = first(lead.name), wa = $("#wa"), fix = $("#fix");
     const onWa = !!check && check.on === "WhatsApp";
 
+    const how = onWa ? "WhatsApp" : "text";
+    let waiting = "";                                   // a screenshot that still has to be sent
+    try { waiting = (known && sessionStorage.getItem(PHOTOS)) || ""; } catch {}
+    // The board: taken spots grey, the next free one is theirs to take.
     const offer = () => {
-      const live = isLive(), n = left();
-      $("#pick-title").textContent = name ? `Book your free call, ${name}.` : "Book your free call.";
-      $("#pick-lead").textContent = live ? "I'll review your trade with you, live on the call." : "My team goes through my review with you on the call.";
-      $("#left").hidden = !live;
-      $("#left").textContent = `First ${TC.live} people only` + (n === null || n >= TC.live ? "" : n === 1 ? ". Last spot" : `. ${n} left`);
+      const n = left(), board = isLive() && n !== null, taken = TC.live - n;
+      $("#spots").hidden = !isLive();
+      $("#spots-text").textContent = `Only ${TC.live} spots for ${TC.liveYear}.`;
+      $("#dots").hidden = !board;
+      if (!board) return;
+      $("#dots").innerHTML = Array.from({ length: TC.live }, (_, i) => `<i style="--n:${i}" class="${i < taken ? "taken" : i === taken ? "yours" : ""}"></i>`).join("");
+      if (taken > 0) $("#spots-text").textContent += n === 1 ? " 1 left." : ` ${n} left.`;
     };
     offer(); loadLive(offer);
     if (known) {
+      $("#pick-title").textContent = `Want to go through it live, ${name}?`;
       const paintWa = () => {
-        const missing = check.sent > 0 ? "" : check.picked ? "Your trade didn't upload, so send it there. " : "Send me your trade there. ";
-        wa.innerHTML = `I'll ${onWa ? "WhatsApp" : "text"} you at <b>${esc(pretty(lead.phone))}</b>. ${missing}<button type="button">Change</button>`;
+        const to = `<b>${esc(pretty(lead.phone))}</b>`;
+        wa.innerHTML = (check.sent > 0 || waiting ? `Can't make it? All good. I'll still ${how} your breakdown to ${to}.`
+          : `${check.picked ? "Your screenshot didn't upload. " : ""}I'll ${how} you at ${to}. Send me your trade there and I'll break it down either way.`) + ` <button type="button">Change number</button>`;
         wa.hidden = false;
         $("button", wa).addEventListener("click", () => { fix.hidden = false; fix.phone.focus(); });
       };
       paintWa();
+      if (waiting) (async () => {
+        const ok = await postShots(waiting) || (await later(4000), await postShots(waiting));
+        if (ok) { check.sent = check.picked; try { sessionStorage.removeItem(PHOTOS); } catch {} } else analytics.once("s:photos_failed");
+        waiting = ""; store.set("trade_check", { ...store.get("trade_check"), sent: check.sent });
+        paintWa();
+      })();
       fix.cc.innerHTML = COUNTRY_OPTIONS;
       const phone = phoneField(fix.cc, fix.phone);
       if (lead.country) phone.pick(lead.country);
@@ -248,19 +288,21 @@
 
     /* ---------- After they booked (funnel.js calls this when the calendar says so) ---------- */
     window.onCallBooked = () => {
-      const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null;
+      const b = store.get("booking") || {}, start = b.start ? new Date(b.start) : null, free = left();
       $("#pick").hidden = true; $("#done").hidden = false;
       $("#done-title").textContent = name ? `You're booked, ${name}.` : "You're booked.";
       if (start) $("#done-when").textContent = start.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+      if (isLive() && free) { $("#done-spot").textContent = `Spot ${TC.live - free + 1} of ${TC.live} is yours`; $("#done-spot").hidden = false; }
+      confetti(); buzz([25, 50, 25, 50, 60]);
       if (known) {
         const open = $("#wa-open"), title = $("#todo-wa-title"), text = $("#todo-wa-text");
-        text.textContent = check.sent ? "" : "Send me your trade there.";
+        text.textContent = check.sent || waiting ? "" : "Send me your trade there.";
         if (onWa && TC.whatsapp) {
           title.textContent = "Now send me a WhatsApp.";
-          open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent ? "You've got my trade." : "Here is my trade:"));
+          open.href = "https://wa.me/" + TC.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(`Yo Andersen, it's ${name}. I just booked my call. ` + (check.sent || waiting ? "You've got my trade." : "Here is my trade:"));
           open.hidden = false;
           open.addEventListener("click", () => analytics.once("s:wa_open", { now: true }));
-        } else title.textContent = `I'll ${onWa ? "WhatsApp" : "text"} you before the call.`;
+        } else title.textContent = `I'll ${how} you before the call.`;
       } else $("#todo-wa").hidden = true;
       const c = callCalendar.links({ start: b.start, end: b.end, minutes: TC.minutes, title: "Live trade review with Ace Trades", details: "The call link is in your email.", email: lead.email });
       $("#add-google").href = c.google; $("#add-outlook").href = c.outlook;
